@@ -25,14 +25,14 @@ class AdminPanelProvider extends PanelProvider
     {
         return $panel
             ->default()
-            ->id('admin') 
+            ->id('admin')
             ->path('admin')
             ->login()
             ->registration()
             ->topNavigation()
             ->globalSearch(false)
             ->colors([
-                'primary' => Color::Rose,
+                'primary' => Color::Green,
                 'secondary' => Color::Gray,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

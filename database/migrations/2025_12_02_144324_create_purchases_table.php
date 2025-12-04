@@ -15,8 +15,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('supplier_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('reference_no')->nullable();
-            $table->decimal('total_amount', 15, 2);
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->integer('quantity');
+            $table->decimal('cost_price', 10, 2);
+            $table->decimal('total_amount', 10, 2);
             $table->timestamp('purchase_date')->useCurrent();
             $table->timestamps();
         });

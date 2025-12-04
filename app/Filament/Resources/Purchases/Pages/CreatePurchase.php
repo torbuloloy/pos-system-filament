@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Purchases\Pages;
 
 use App\Filament\Resources\Purchases\PurchaseResource;
+use App\Models\Product;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class CreatePurchase extends CreateRecord
 {
@@ -11,14 +13,10 @@ class CreatePurchase extends CreateRecord
 
     protected function afterCreate(): void
     {
-        foreach ($this->record->items as $item) {
+        $product = Product::find($this->record->product_id);
 
-            $product = $item->product;
-
-            $product->stock += $item->quantity;
-
-            $product->save();
+        if ($product) {
+            $product->increment('stock', $this->record->quantity);
         }
     }
-
 }

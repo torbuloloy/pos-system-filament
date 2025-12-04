@@ -18,16 +18,15 @@ class PurchasesTable
                     ->numeric()
                     ->label('Supplier')
                     ->sortable(),
-                TextColumn::make('user_id')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('reference_no')
-                    ->searchable(),
+                TextColumn::make('product.name')
+                    ->label('Purchase Item'),
+                TextColumn::make('quantity')
+                    ->label('Quantity'),
                 TextColumn::make('total_amount')
                     ->money('php')
                     ->sortable(),
                 TextColumn::make('purchase_date')
-                    ->date()
+                    ->dateTime('h:i:s A M d, Y')
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -38,6 +37,7 @@ class PurchasesTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('created_at', 'desc')
             ->filters([
                 //
             ])

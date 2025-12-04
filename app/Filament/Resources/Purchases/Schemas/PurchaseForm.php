@@ -17,44 +17,57 @@ class PurchaseForm
             ->components([
                 Select::make('supplier_id')
                     ->relationship('supplier', 'name')
-                    ->required(),
+                    ->searchable()
+                    ->required()
+                    ->columnSpanFull(),
 
-                Repeater::make('items')
-                    ->schema([
-                        Select::make('product_id')
-                            ->options(Product::all()->pluck('name', 'id'))
-                            ->required(),
+                Select::make('product_id')
+                    ->relationship('product', 'name')
+                    ->searchable()
+                    ->required()
+                    ->reactive()
+                    ->afterStateUpdated(function ($state, callable $set) {
+                        $product = Product::find($state);
+                        if ($product) {
+                            $set('cost_price', $product->cost_price);
+                        }
+                    })
+                    ->columnSpan(2),
 
-                        TextInput::make('quantity')
-                            ->numeric()
-                            ->required()
-                            ->reactive(),
-
-                        TextInput::make('cost_price')
-                            ->numeric()
-                            ->required()
-                            ->reactive(),
-
-                    ])
-                    ->columns(3)
+                TextInput::make('quantity')
+                    ->numeric()
+                    ->required()
+                    ->minValue(1)
+                    ->default(1)
                     ->reactive()
                     ->afterStateUpdated(function ($state, $get, $set) {
-                        $total = 0;
-                        foreach ($get('items') ?? [] as $item) {
-                            $total += ($item['quantity'] ?? 0) * ($item['cost_price'] ?? 0);
-                        }
-                        $set('total_amount', $total);
+                        $quantity = $state ?? 0;
+                        $costPrice = $get('cost_price') ?? 0;
+                        $set('total_amount', $quantity * $costPrice);
+                    }),
+
+                TextInput::make('cost_price')
+                    ->numeric()
+                    ->required()
+                    ->prefix('₱')
+                    ->reactive()
+                    ->afterStateUpdated(function ($state, $get, $set) {
+                        $quantity = $get('quantity') ?? 0;
+                        $costPrice = $state ?? 0;
+                        $set('total_amount', $quantity * $costPrice);
                     }),
 
                 TextInput::make('total_amount')
-                ->label('Total Amount')
+                    ->label('Total Amount')
                     ->numeric()
+                    ->prefix('₱')
                     ->disabled()
-                    ->dehydrated(),
-
+                    ->dehydrated()
+                    ->columnSpanFull(),
 
                 Hidden::make('user_id')
                     ->default(fn() => auth()->id()),
-            ]);
+            ])
+            ->columns(3);
     }
 }

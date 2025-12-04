@@ -10,7 +10,7 @@ class Purchase extends Model
     use HasFactory;
 
     protected $fillable = [
-        'supplier_id', 'user_id', 'reference_no', 'total_amount', 'purchased_at'
+        'supplier_id', 'product_id', 'user_id', 'total_amount','cost_price', 'quantity', 'purchased_at'
     ];
 
     public function supplier()
@@ -18,13 +18,14 @@ class Purchase extends Model
         return $this->belongsTo(Supplier::class);
     }
 
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    public function items()
-    {
-        return $this->hasMany(PurchaseItem::class);
-    }
 }

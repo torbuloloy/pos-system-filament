@@ -41,7 +41,14 @@ class ProductsTable
                     ->sortable(),
                 TextColumn::make('stock')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->badge()
+                    ->color(fn ($record) => match (true) {
+                        $record->stock <= $record->reorder_level => 'danger',
+                        $record->stock <= ($record->reorder_level * 1.5) => 'warning',
+                        default => 'success',
+                    }),
+
                 TextColumn::make('reorder_level')
                     ->numeric()
                     ->sortable(),
@@ -54,8 +61,9 @@ class ProductsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('created_at', 'desc')
             ->filters([
-                //
+
             ])
             ->recordActions([
                 EditAction::make(),

@@ -7,12 +7,14 @@ use App\Filament\Resources\Purchases\Pages\EditPurchase;
 use App\Filament\Resources\Purchases\Pages\ListPurchases;
 use App\Filament\Resources\Purchases\Schemas\PurchaseForm;
 use App\Filament\Resources\Purchases\Tables\PurchasesTable;
+use App\Models\Product;
 use App\Models\Purchase;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PurchaseResource extends Resource
 {
@@ -47,4 +49,7 @@ class PurchaseResource extends Resource
             'edit' => EditPurchase::route('/{record}/edit'),
         ];
     }
+
+
+
 }
