@@ -11,6 +11,8 @@ use App\Models\Supplier;
 use App\Models\Customer;
 use App\Models\Product;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
@@ -123,6 +125,16 @@ class DatabaseSeeder extends Seeder
         foreach ($products as $product) {
             Product::create($product);
         }
+
+        Role::create(['name' => 'admin']);
+        Role::create(['name' => 'editor']);
+
+        Permission::create(['name' => 'create posts']);
+        Permission::create(['name' => 'edit posts']);
+        Permission::create(['name' => 'delete posts']);
+
+        $admin = \App\Models\User::find(1);
+        $admin->assignRole('admin');
 
         $this->command->info('Database seeded successfully!');
     }

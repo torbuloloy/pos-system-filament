@@ -30,12 +30,12 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->registration()
-            ->favicon(asset('storage/favicon.ico'))
+            ->favicon(asset('storage/svg icon.ico'))
             ->defaultThemeMode(ThemeMode::Light)
             ->topNavigation()
             ->globalSearch(false)
             ->colors([
-                'primary' => Color::Green,
+                'primary' => Color::Violet,
                 'secondary' => Color::Gray,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
