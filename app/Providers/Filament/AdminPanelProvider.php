@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->registration()
-            ->favicon(asset('storage/svg icon.ico'))
+            ->favicon(asset('storage/computer.png'))
             ->defaultThemeMode(ThemeMode::Light)
             ->topNavigation()
             ->globalSearch(false)

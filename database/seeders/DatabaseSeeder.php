@@ -18,9 +18,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // -------------------------
+        // ---------------------------------------
         // Users
-        // -------------------------
+        // ---------------------------------------
         User::create([
             'name' => 'Admin User',
             'email' => 'programmer@a.com',
@@ -35,97 +35,111 @@ class DatabaseSeeder extends Seeder
             'role' => 'cashier',
         ]);
 
-        // -------------------------
+        // ---------------------------------------
         // Categories
-        // -------------------------
+        // ---------------------------------------
         $categories = ['Cement', 'Paint', 'Nails', 'Plumbing', 'Tools', 'Electrical'];
         foreach ($categories as $category) {
             Category::create(['name' => $category]);
         }
 
-        // -------------------------
-        // Brand
-        // -------------------------
+        // ---------------------------------------
+        // Brands
+        // ---------------------------------------
         $brands = ['Bosch', 'Makita', 'Stanley', 'Boysen', 'Pioneer'];
         foreach ($brands as $brand) {
             Brand::create(['name' => $brand]);
         }
 
-        // -------------------------
-        // Unit
-        // -------------------------
+        // ---------------------------------------
+        // Units
+        // ---------------------------------------
         $units = ['pcs', 'box', 'bag', 'liter', 'gallon', 'kilo'];
         foreach ($units as $unit) {
             Unit::create(['name' => $unit]);
         }
 
-        // -------------------------
+        // ---------------------------------------
         // Suppliers
-        // -------------------------
+        // ---------------------------------------
         $suppliers = [
-            ['name' => 'ABC Hardware Supplies', 'contact_person' => 'John Doe', 'phone' => '09171234567', 'email' => 'abc@supplier.com', 'address' => '123 Main St'],
-            ['name' => 'XYZ Builders', 'contact_person' => 'Jane Smith', 'phone' => '09179876543', 'email' => 'xyz@supplier.com', 'address' => '456 Market Ave'],
+            [
+                'name' => 'ABC Hardware Supplies',
+                'contact_person' => 'John Doe',
+                'phone' => '09171234567',
+                'email' => 'abc@supplier.com',
+                'address' => '123 Main St'
+            ],
+            [
+                'name' => 'XYZ Builders',
+                'contact_person' => 'Jane Smith',
+                'phone' => '09179876543',
+                'email' => 'xyz@supplier.com',
+                'address' => '456 Market Ave'
+            ],
         ];
-
         foreach ($suppliers as $supplier) {
             Supplier::create($supplier);
         }
 
-        // -------------------------
+        // ---------------------------------------
         // Customers
-        // -------------------------
+        // ---------------------------------------
         $customers = [
             ['name' => 'Hardware Store One', 'phone' => '09170000001', 'address' => '789 Oak St'],
             ['name' => 'Hardware Store Two', 'phone' => '09170000002', 'address' => '321 Pine Rd'],
         ];
-
         foreach ($customers as $customer) {
             Customer::create($customer);
         }
 
-        // -------------------------
-        // Products
-        // -------------------------
-        $products = [
-            [
-                'name' => 'Cement Bag 50kg',
-                'sku' => 'CEM-001',
-                'category_id' => 1, // Cement
-                'brand_id' => 4, // Boysen
-                'unit_id' => 1, // pcs
-                'cost_price' => 250.00,
-                'selling_price' => 300.00,
-                'stock' => 50,
-                'reorder_level' => 10
-            ],
-            [
-                'name' => 'Electric Drill',
-                'sku' => 'DRL-001',
-                'category_id' => 6, // Tools
-                'brand_id' => 2, // Makita
-                'unit_id' => 1, // pcs
-                'cost_price' => 1500.00,
-                'selling_price' => 1800.00,
-                'stock' => 20,
-                'reorder_level' => 5
-            ],
-            [
-                'name' => 'Paint 5L White',
-                'sku' => 'PNT-001',
-                'category_id' => 2, // Paint
-                'brand_id' => 4, // Boysen
-                'unit_id' => 4, // liter
-                'cost_price' => 400.00,
-                'selling_price' => 500.00,
-                'stock' => 100,
-                'reorder_level' => 20
-            ]
+        // ---------------------------------------
+        // Generate 2,000 Hardware Products
+        // ---------------------------------------
+        $baseNames = [
+            'Cement Bag', 'Paint White', 'Paint Thinner', 'Nail Assorted',
+            'Hammer', 'Screwdriver', 'Drill Machine', 'GI Pipe', 'PVC Elbow',
+            'Switch 2-Gang', 'Extension Cord', 'Bulb LED', 'Angle Grinder',
+            'Measuring Tape', 'Chisel', 'Safety Gloves', 'Hard Hat', 'Steel Bar',
+            'Marine Plywood', 'Roofing Sheet', 'Concrete Nails',
+            'Sandpaper', 'Paint Brush', 'Roller Brush', 'Tile Adhesive'
         ];
 
-        foreach ($products as $product) {
-            Product::create($product);
+        $productsToInsert = [];
+        $usedSkus = [];
+
+        for ($i = 0; $i < 2000; $i++) {
+
+            $name = $baseNames[array_rand($baseNames)] . ' ' . rand(100, 999);
+
+            // Generate unique SKU safely
+            do {
+                $sku = strtoupper(substr($name, 0, 3)) . '-' . mt_rand(10000, 99999);
+            } while (in_array($sku, $usedSkus));
+
+            $usedSkus[] = $sku;
+
+            $productsToInsert[] = [
+                'name' => $name,
+                'sku' => $sku,
+                'category_id' => rand(1, count($categories)),
+                'brand_id' => rand(1, count($brands)),
+                'unit_id' => rand(1, count($units)),
+                'cost_price' => rand(20, 2000),
+                'selling_price' => rand(30, 3000),
+                'stock' => rand(5, 200),
+                'reorder_level' => rand(5, 20),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
         }
 
+
+        Product::insert($productsToInsert);
+
+        // ---------------------------------------
+        // Roles & Permissions
+        // ---------------------------------------
         Role::create(['name' => 'admin']);
         Role::create(['name' => 'editor']);
 
@@ -133,9 +147,9 @@ class DatabaseSeeder extends Seeder
         Permission::create(['name' => 'edit posts']);
         Permission::create(['name' => 'delete posts']);
 
-        $admin = \App\Models\User::find(1);
+        $admin = User::find(1);
         $admin->assignRole('admin');
 
-        $this->command->info('Database seeded successfully!');
+        $this->command->info('Database seeded successfully with 2,000 hardware products!');
     }
 }

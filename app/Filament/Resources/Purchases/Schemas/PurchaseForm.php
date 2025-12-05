@@ -18,12 +18,14 @@ class PurchaseForm
                 Select::make('supplier_id')
                     ->relationship('supplier', 'name')
                     ->searchable()
+                    ->preload()
                     ->required()
                     ->columnSpanFull(),
 
                 Select::make('product_id')
                     ->relationship('product', 'name')
                     ->searchable()
+                    ->preload()
                     ->required()
                     ->reactive()
                     ->afterStateUpdated(function ($state, callable $set) {
