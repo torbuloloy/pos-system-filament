@@ -39,7 +39,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationItem::make('POS')
                     ->url(fn () => SaleResource::getUrl('create'))
                     ->icon('heroicon-o-shopping-cart')
-                    ->sort(1)
+                    ->sort(-1)
                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.resources.sales.sales.create')),
             ])
             ->globalSearch(false)

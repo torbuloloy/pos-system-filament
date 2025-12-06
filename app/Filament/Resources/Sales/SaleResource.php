@@ -21,14 +21,11 @@ class SaleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::ShoppingCart;
 
-    protected static ?string $navigationLabel = 'POS / Sales';
+    protected static ?string $navigationLabel = 'Sales';
 
     protected static ?string $recordTitleAttribute = 'invoice_number';
 
     protected static ?int $navigationSort = 1;
-
-    protected static string|null|\UnitEnum $navigationGroup = 'Sales';
-
     public static function form(Schema $schema): Schema
     {
         return SaleForm::configure($schema);
