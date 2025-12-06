@@ -47,4 +47,8 @@ class SupplierResource extends Resource
             'edit' => EditSupplier::route('/{record}/edit'),
         ];
     }
+    public static function getNavigationGroup(): ?string
+    {
+        return 'People';
+    }
 }

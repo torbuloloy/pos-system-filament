@@ -47,4 +47,8 @@ class UnitResource extends Resource
             'edit' => EditUnit::route('/{record}/edit'),
         ];
     }
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Configuration';
+    }
 }
