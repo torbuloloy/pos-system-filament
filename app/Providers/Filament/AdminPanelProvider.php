@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\Sales\SaleResource;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -34,9 +35,16 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('storage/computer.png'))
             ->defaultThemeMode(ThemeMode::Light)
             ->topNavigation()
+            ->navigationItems([
+                NavigationItem::make('POS')
+                    ->url(fn () => SaleResource::getUrl('create'))
+                    ->icon('heroicon-o-shopping-cart')
+                    ->sort(1)
+                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.resources.sales.sales.create')),
+            ])
             ->globalSearch(false)
             ->colors([
-                'primary' => Color::Violet,
+                'primary' => Color::Green,
                 'secondary' => Color::Gray,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
