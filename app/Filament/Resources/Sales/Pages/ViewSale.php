@@ -3,13 +3,16 @@
 namespace App\Filament\Resources\Sales\Pages;
 
 use App\Filament\Resources\Sales\SaleResource;
+use App\Models\Product;
 use Filament\Actions;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Section;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Auth;
 
 class ViewSale extends ViewRecord
 {
@@ -22,16 +25,60 @@ class ViewSale extends ViewRecord
                 ->icon('heroicon-o-pencil-square'),
 
             Actions\DeleteAction::make()
+                ->label('Void')
                 ->requiresConfirmation()
-                ->modalHeading('Delete Sale')
-                ->modalDescription('Are you sure you want to delete this sale? Stock will be restored.')
-                ->successNotification(
+                ->modalHeading('Void Sale - Admin Authorization Required')
+                ->modalDescription('Are you sure you want to void this sale? Stock will be restored.')
+                ->form([
+                    TextInput::make('admin_email')
+                        ->label('Admin Email')
+                        ->email()
+                        ->required()
+                        ->autofocus(),
+                    TextInput::make('admin_password')
+                        ->label('Admin Password')
+                        ->password()
+                        ->required()
+                        ->revealable(),
+                ])
+                ->action(function (array $data, $record) {
+                    // Verify admin credentials
+                    $credentials = [
+                        'email' => $data['admin_email'],
+                        'password' => $data['admin_password'],
+                    ];
+
+                    // Use a separate guard check without logging in
+                    if (!Auth::validate($credentials)) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Authentication Failed')
+                            ->body('Invalid admin credentials.')
+                            ->send();
+
+                        return;
+                    }
+
+                    $admin = \App\Models\User::where('email', $data['admin_email'])->first();
+
+                    if (!$admin || !$admin->hasRole('admin')) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Unauthorized')
+                            ->body('Only administrators can void sales.')
+                            ->send();
+
+                        return;
+                    }
+
+                    $record->delete();
+
                     Notification::make()
                         ->success()
-                        ->title('Sale deleted')
-                        ->body('The sale has been deleted and stock has been restored.')
-                ),
-
+                        ->title('Sale voided')
+                        ->body('The sale has been voided and stock has been restored.')
+                        ->send();
+                }),
             Actions\Action::make('print_receipt')
                 ->label('Print Receipt')
                 ->icon('heroicon-o-printer')
