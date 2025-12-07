@@ -16,7 +16,6 @@ class Product extends Model
         'unit_id', 'cost_price', 'selling_price', 'stock',
         'reorder_level', 'description'
     ];
-
     public function category()
     {
         return $this->belongsTo(Category::class);

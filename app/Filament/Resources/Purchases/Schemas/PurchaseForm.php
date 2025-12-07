@@ -40,7 +40,7 @@ class PurchaseForm
                     ->numeric()
                     ->required()
                     ->minValue(1)
-                    ->default(1)
+                    ->default(0)
                     ->reactive()
                     ->afterStateUpdated(function ($state, $get, $set) {
                         $quantity = $state ?? 0;

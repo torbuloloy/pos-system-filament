@@ -52,6 +52,7 @@ class ActivityLogsTable
                 TextColumn::make('created_at')
                     ->label('Date & Time')
                     ->dateTime('M d, Y h:i A')
+                    ->timezone('Asia/Manila')
                     ->sortable()
                     ->description(fn ($record) => $record->created_at->diffForHumans()),
             ])

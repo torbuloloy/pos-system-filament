@@ -33,11 +33,11 @@ class ProductForm
                 TextInput::make('cost_price')
                     ->required()
                     ->numeric()
-                    ->prefix('$'),
+                    ->prefix('₱'),
                 TextInput::make('selling_price')
                     ->required()
                     ->numeric()
-                    ->prefix('$'),
+                    ->prefix('₱'),
                 TextInput::make('stock')
                     ->required()
                     ->numeric()

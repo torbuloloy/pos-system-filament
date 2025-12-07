@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -18,29 +19,37 @@ class ProductsTable
                     ->searchable(),
                 TextColumn::make('sku')
                     ->label('SKU')
+                    ->toggleable()
                     ->searchable(),
                 TextColumn::make('barcode')
+                    ->toggleable()
                     ->searchable(),
                 TextColumn::make('category.name')
                     ->numeric()
+                    ->toggleable()
                     ->label('Category')
                     ->sortable(),
                 TextColumn::make('brand.name')
                     ->numeric()
+                    ->toggleable()
                     ->label('Brand')
                     ->sortable(),
                 TextColumn::make('unit.name')
                     ->numeric()
+                    ->toggleable()
                     ->label('Unit')
                     ->sortable(),
                 TextColumn::make('cost_price')
                     ->money('Php')
+                    ->toggleable()
                     ->sortable(),
                 TextColumn::make('selling_price')
                     ->money('Php')
+                    ->toggleable()
                     ->sortable(),
                 TextColumn::make('stock')
                     ->numeric()
+                    ->toggleable()
                     ->sortable()
                     ->badge()
                     ->color(fn ($record) => match (true) {
@@ -51,6 +60,7 @@ class ProductsTable
 
                 TextColumn::make('reorder_level')
                     ->numeric()
+                    ->alignCenter()
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -66,6 +76,7 @@ class ProductsTable
 
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([
