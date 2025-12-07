@@ -161,11 +161,6 @@ class SaleForm
                         // Reset search
                         $set('product_search', null);
                     })
-                    ->helperText('Select a product to add it to the cart')
-                    ->columnSpanFull(),
-
-                Placeholder::make('quick_add_hint')
-                    ->content('💡 Tip: Selecting a product automatically adds it to your cart. If the product is already in the cart, its quantity will be increased.')
                     ->columnSpanFull(),
             ])
             ->columnSpan(1)

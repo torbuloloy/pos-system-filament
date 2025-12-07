@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Sales\Pages;
 
 use App\Filament\Resources\Sales\SaleResource;
 use Filament\Actions;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Notifications\Notification;
 
@@ -45,7 +46,6 @@ class EditSale extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        // Recalculate total from sale items
         $total = 0;
         if (isset($data['saleItems'])) {
             foreach ($data['saleItems'] as $item) {
@@ -57,6 +57,24 @@ class EditSale extends EditRecord
         $data['change'] = max(0, ($data['amount_paid'] ?? 0) - $total);
 
         return $data;
+    }
+
+    protected function getSaveFormAction(): Action
+    {
+        return Action::make('save')
+            ->label('Update Sale')
+            ->color('primary')
+            ->icon('heroicon-o-check-circle')
+            ->submit('save');
+    }
+
+    protected function getCancelFormAction(): Action
+    {
+        return Action::make('cancel')
+            ->label('Cancel')
+            ->icon('heroicon-o-x-circle')
+            ->url($this->getResource()::getUrl('index'))
+            ->color('danger');
     }
 
     protected function beforeSave(): void

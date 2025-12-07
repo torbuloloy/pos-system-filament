@@ -10,6 +10,7 @@ use App\Filament\Resources\Sales\Schemas\SaleForm;
 use App\Filament\Resources\Sales\Tables\SalesTable;
 use App\Models\Sale;
 use BackedEnum;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -26,6 +27,7 @@ class SaleResource extends Resource
     protected static ?string $recordTitleAttribute = 'invoice_number';
 
     protected static ?int $navigationSort = 1;
+
     public static function form(Schema $schema): Schema
     {
         return SaleForm::configure($schema);
@@ -52,6 +54,8 @@ class SaleResource extends Resource
             'edit' => EditSale::route('/{record}/edit'),
         ];
     }
+
+
 
     public static function getNavigationBadge(): ?string
     {
