@@ -269,24 +269,40 @@ class ViewProduct extends ViewRecord
 
         return $query->latest()->paginate($this->perPage);
     }
-    // ... include the rest of your helper methods (getChangeType, getOldValues, getNewValues, getHeaderActions) ...
     public function getChangeType($activity)
     {
-        // (Keep your existing logic)
         $attrs = $activity->properties['attributes'] ?? [];
         $old = $activity->properties['old'] ?? [];
+
         $changes = [];
-        if (isset($old['cost_price']) && $old['cost_price'] != ($attrs['cost_price'] ?? null)) $changes[] = 'Cost Price Updated';
-        if (isset($old['selling_price']) && $old['selling_price'] != ($attrs['selling_price'] ?? null)) $changes[] = 'Selling Price Updated';
+
+        if (isset($old['cost_price']) && $old['cost_price'] != ($attrs['cost_price'] ?? null)) {
+            $changes[] = 'Cost Price Updated';
+        }
+
+        if (isset($old['selling_price']) && $old['selling_price'] != ($attrs['selling_price'] ?? null)) {
+            $changes[] = 'Selling Price Updated';
+        }
+
         if (isset($old['stock']) && $old['stock'] != ($attrs['stock'] ?? null)) {
             $oldStock = $old['stock'];
             $newStock = $attrs['stock'] ?? 0;
             $diff = abs($newStock - $oldStock);
-            if ($newStock > $oldStock) $changes[] = '📦 Restocked (+' . number_format($diff, 2) . ')';
-            else $changes[] = '🛍️ Stock Sold (-' . number_format($diff, 2) . ')';
+
+            if ($newStock > $oldStock) {
+                $changes[] = '📦 Restocked (+' . number_format($diff, 2) . ')';
+            } else {
+                $changes[] = '🛍️ Stock Sold (-' . number_format($diff, 2) . ')';
+            }
         }
-        return empty($changes) ? '✨ Initial Entry' : implode(', ', $changes);
+
+        if ($activity->event === 'created') {
+            return null;
+        }
+
+        return empty($changes) ? null : implode(' | ', $changes);
     }
+
 
     public function getOldValues($activity)
     {
