@@ -18,10 +18,12 @@ return new class extends Migration
             $table->string('barcode')->nullable();
             $table->foreignId('category_id')->constrained()->onDelete('cascade');
             $table->foreignId('brand_id')->constrained()->onDelete('cascade');
-            $table->foreignId('unit_id')->constrained()->onDelete('cascade');
+            $table->foreignId('base_unit_id')->nullable()->constrained('units');
+            $table->foreignId('purchase_unit_id')->nullable()->constrained('units');
+            $table->foreignId('selling_unit_id')->nullable()->constrained('units');
+            $table->decimal('stock', 15, 4)->default(0);
             $table->decimal('cost_price', 10, 2);
             $table->decimal('selling_price', 10, 2);
-            $table->integer('stock')->default(0);
             $table->integer('reorder_level')->default(5);
             $table->text('description')->nullable();
             $table->timestamps();

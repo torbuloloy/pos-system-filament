@@ -15,13 +15,14 @@ class SaleItem extends Model
     protected $fillable = [
         'sale_id',
         'product_id',
+        'unit_id',
         'quantity',
         'unit_price',
         'subtotal',
     ];
 
     protected $casts = [
-        'quantity' => 'integer',
+        'quantity' => 'decimal:4', // Changed to decimal for fractional quantities
         'unit_price' => 'decimal:2',
         'subtotal' => 'decimal:2',
     ];
@@ -35,6 +36,11 @@ class SaleItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
     }
 
     // Accessors
@@ -71,90 +77,98 @@ class SaleItem extends Model
     // Boot method for model events
     protected static function booted(): void
     {
-        // Automatically calculate subtotal before saving
-        static::saving(function ($saleItem) {
-            $saleItem->subtotal = $saleItem->quantity * $saleItem->unit_price;
+        // Before saving: update subtotal
+        static::saving(function ($item) {
+            $item->subtotal = $item->quantity * $item->unit_price;
         });
 
-        // Validate stock and deduct when item is created
-        static::creating(function ($saleItem) {
-            $product = Product::find($saleItem->product_id);
+        // Creating → Check stock using product conversion method
+        static::creating(function ($item) {
+            $product = Product::find($item->product_id);
+
+            if (!$product) {
+                throw new \Exception("Product not found");
+            }
+
+            // ✅ FIXED: Use product's conversion method
+            $quantityInBaseUnit = $product->convertToBaseUnit($item->quantity, $item->unit_id);
+
+            if ($product->stock < $quantityInBaseUnit) {
+                $availableInUnit = $product->getStockInUnit($item->unit_id);
+                throw new \Exception(
+                    "Insufficient stock! Available: " .
+                    number_format($availableInUnit, 2) .
+                    " " . Unit::find($item->unit_id)?->name
+                );
+            }
+        });
+
+        // After create → Deduct stock using product method
+        static::created(function ($item) {
+            $product = Product::find($item->product_id);
 
             if ($product) {
-                if ($product->stock < $saleItem->quantity) {
-                    throw new \Exception(
-                        "Insufficient stock for {$product->name}. Available: {$product->stock}, Required: {$saleItem->quantity}"
-                    );
-                }
+                // ✅ FIXED: Use product's deductStock method
+                $product->deductStock($item->quantity, $item->unit_id);
+            }
+
+            if ($item->sale) {
+                $item->sale->recalculate();
             }
         });
 
-        // Deduct stock after sale item is created
-        static::created(function ($saleItem) {
-            $product = Product::find($saleItem->product_id);
-            if ($product) {
-                $product->decrement('stock', $saleItem->quantity);
-            }
+        // Updating (tight conversion handling)
+        static::updating(function ($item) {
+            $original = $item->getOriginal();
 
-            // Update sale total
-            if ($saleItem->sale) {
-                $saleItem->sale->recalculate();
-            }
-        });
-
-        // Handle stock when updating sale item
-        static::updating(function ($saleItem) {
-            // Get original values
-            $original = $saleItem->getOriginal();
-            $product = Product::find($saleItem->product_id);
             $oldProduct = Product::find($original['product_id']);
+            $newProduct = Product::find($item->product_id);
 
-            // If product changed or quantity changed, restore old stock
-            if ($oldProduct && ($original['product_id'] != $saleItem->product_id || $original['quantity'] != $saleItem->quantity)) {
-                $oldProduct->increment('stock', $original['quantity']);
+            if (!$oldProduct || !$newProduct) {
+                throw new \Exception("Product not found");
             }
+
+            // ✅ FIXED: Restore old stock using product method
+            $oldProduct->addStock($original['quantity'], $original['unit_id']);
+
+            // ✅ FIXED: Check new stock using product method
+            $newQuantityInBaseUnit = $newProduct->convertToBaseUnit($item->quantity, $item->unit_id);
+
+            if ($newProduct->stock < $newQuantityInBaseUnit) {
+                $availableInUnit = $newProduct->getStockInUnit($item->unit_id);
+                throw new \Exception(
+                    "Insufficient stock for updated item! Available: " .
+                    number_format($availableInUnit, 2) .
+                    " " . Unit::find($item->unit_id)?->name
+                );
+            }
+
+            // ✅ FIXED: Deduct new stock using product method
+            $newProduct->deductStock($item->quantity, $item->unit_id);
         });
 
-        // Deduct new stock after update
-        static::updated(function ($saleItem) {
-            $product = Product::find($saleItem->product_id);
+        // Deleting → Return stock using product method
+        static::deleted(function ($item) {
+            $product = Product::find($item->product_id);
+
             if ($product) {
-                // Check if we have enough stock
-                if ($product->stock < $saleItem->quantity) {
-                    throw new \Exception(
-                        "Insufficient stock for {$product->name}. Available: {$product->stock}, Required: {$saleItem->quantity}"
-                    );
-                }
-                $product->decrement('stock', $saleItem->quantity);
+                // ✅ FIXED: Use product's addStock method to return stock
+                $product->addStock($item->quantity, $item->unit_id);
             }
 
-            // Update sale total
-            if ($saleItem->sale) {
-                $saleItem->sale->recalculate();
-            }
-        });
-
-        // Restore stock when sale item is deleted
-        static::deleted(function ($saleItem) {
-            $product = Product::find($saleItem->product_id);
-            if ($product) {
-                $product->increment('stock', $saleItem->quantity);
-            }
-
-            // Update sale total
-            if ($saleItem->sale) {
-                $saleItem->sale->recalculate();
+            if ($item->sale) {
+                $item->sale->recalculate();
             }
         });
     }
 
-    // Activity Log Configuration
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logOnly([
                 'product_id',
                 'quantity',
+                'unit_id',
                 'unit_price',
                 'subtotal'
             ])
@@ -194,6 +208,24 @@ class SaleItem extends Model
             return false;
         }
 
-        return $this->product->stock >= $this->quantity;
+        // ✅ FIXED: Check stock using product conversion method
+        try {
+            $quantityInBaseUnit = $this->product->convertToBaseUnit($this->quantity, $this->unit_id);
+            return $this->product->stock >= $quantityInBaseUnit;
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Get the quantity in base unit
+     */
+    public function getQuantityInBaseUnit(): float
+    {
+        if (!$this->product) {
+            return 0;
+        }
+
+        return $this->product->convertToBaseUnit($this->quantity, $this->unit_id);
     }
 }

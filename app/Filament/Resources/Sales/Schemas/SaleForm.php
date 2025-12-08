@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Sales\Schemas;
 
 use App\Models\Product;
+use App\Models\Unit;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -53,6 +54,7 @@ class SaleForm
                         DateTimePicker::make('sold_at')
                             ->label('Date & Time')
                             ->default(now())
+                            ->timezone('Asia/Manila')
                             ->required()
                             ->native(false),
 
@@ -104,14 +106,20 @@ class SaleForm
                     ->options(function () {
                         return Product::query()
                             ->where('stock', '>', 0)
+                            ->with('sellingUnit')
                             ->get()
                             ->mapWithKeys(function ($product) {
+                                $unit = $product->sellingUnit;
+                                $stockInSellingUnit = $product->getStockInUnit($product->selling_unit_id);
+
                                 return [
                                     $product->id => sprintf(
-                                        '%s - ₱%s (Stock: %d)',
+                                        '%s - ₱%s per %s (Stock: %s %s)',
                                         $product->name,
                                         number_format($product->selling_price, 2),
-                                        $product->stock
+                                        $unit->abbreviation ?? $unit->name,
+                                        number_format($stockInSellingUnit, 2),
+                                        $unit->abbreviation ?? $unit->name
                                     )
                                 ];
                             });
@@ -122,30 +130,33 @@ class SaleForm
                     ->afterStateUpdated(function ($state, Set $set, Get $get) {
                         if (!$state) return;
 
-                        $product = Product::find($state);
+                        $product = Product::with(['sellingUnit', 'saleUnits'])->find($state);
                         if (!$product) return;
 
                         // Get current cart items
                         $cartItems = $get('saleItems') ?? [];
 
-                        // Check if product already exists in cart
+                        // Check if product already exists in cart with same unit
                         $existingIndex = null;
                         foreach ($cartItems as $index => $item) {
-                            if (isset($item['product_id']) && $item['product_id'] == $state) {
+                            if (isset($item['product_id']) &&
+                                $item['product_id'] == $state &&
+                                $item['unit_id'] == $product->selling_unit_id) {
                                 $existingIndex = $index;
                                 break;
                             }
                         }
 
                         if ($existingIndex !== null) {
-                            // Increment quantity if product exists
+                            // Increment quantity if product exists with same unit
                             $cartItems[$existingIndex]['quantity'] = ($cartItems[$existingIndex]['quantity'] ?? 1) + 1;
                             $cartItems[$existingIndex]['subtotal'] =
                                 $cartItems[$existingIndex]['quantity'] * $cartItems[$existingIndex]['unit_price'];
                         } else {
-                            // Add new item to cart
+                            // Add new item to cart with default selling unit
                             $cartItems[] = [
                                 'product_id' => $product->id,
+                                'unit_id' => $product->selling_unit_id,
                                 'quantity' => 1,
                                 'unit_price' => $product->selling_price,
                                 'subtotal' => $product->selling_price,
@@ -172,21 +183,114 @@ class SaleForm
     {
         return Section::make('Shopping Cart')
             ->schema([
-                Repeater::make('saleItems')
-                    ->relationship('saleItems')
-                    ->schema([
+                    Repeater::make('saleItems')
+                        ->relationship('saleItems')
+                        ->schema([
                         Select::make('product_id')
                             ->label('Product')
                             ->options(Product::query()->pluck('name', 'id'))
                             ->required()
                             ->searchable()
-                            ->disabled()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                if (!$state) return;
+
+                                $product = Product::find($state);
+                                if (!$product) return;
+
+                                // Set default unit to selling unit
+                                $set('unit_id', $product->selling_unit_id);
+                                $set('unit_price', $product->selling_price);
+
+                                $quantity = $get('quantity') ?? 1;
+                                $set('subtotal', $quantity * $product->selling_price);
+                            })
+                            ->disabled(fn (Get $get) => $get('../../') !== null) // Disable if in view/edit mode
                             ->dehydrated(),
+
+                        Select::make('unit_id')
+                            ->label('Unit')
+                            ->options(function (Get $get) {
+                                $productId = $get('product_id');
+                                if (!$productId) return [];
+
+                                $product = Product::with(['sellingUnit', 'saleUnits'])->find($productId);
+                                if (!$product) return [];
+
+                                $units = collect([]);
+
+                                // Add selling unit
+                                $units->put(
+                                    $product->selling_unit_id,
+                                    $product->sellingUnit->name . ' (' . ($product->sellingUnit->abbreviation ?? '') . ')'
+                                );
+
+                                // Add additional sale units from pivot
+                                foreach ($product->saleUnits as $unit) {
+                                    $units->put(
+                                        $unit->id,
+                                        $unit->name . ' (' . ($unit->abbreviation ?? '') . ')'
+                                    );
+                                }
+
+                                return $units;
+                            })
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                if (!$state) return;
+
+                                $productId = $get('product_id');
+                                if (!$productId) return;
+
+                                $product = Product::with(['saleUnits'])->find($productId);
+                                if (!$product) return;
+
+                                // Get price for this unit
+                                $price = $product->selling_price; // Default
+
+                                // Check if this unit has a custom price in pivot
+                                $pivotUnit = $product->saleUnits->where('id', $state)->first();
+                                if ($pivotUnit && $pivotUnit->pivot->price) {
+                                    $price = $pivotUnit->pivot->price;
+                                } elseif ($state == $product->selling_unit_id) {
+                                    $price = $product->selling_price;
+                                }
+
+                                $set('unit_price', $price);
+
+                                $quantity = $get('quantity') ?? 1;
+                                $set('subtotal', $quantity * $price);
+
+                                // Update parent total
+                                $parent = $get('../../saleItems') ?? [];
+                                $total = collect($parent)->sum('subtotal');
+                                $set('../../total', $total);
+                            })
+                            ->helperText(function (Get $get) {
+                                $productId = $get('product_id');
+                                $unitId = $get('unit_id');
+
+                                if (!$productId || !$unitId) return null;
+
+                                $product = Product::find($productId);
+                                if (!$product) return null;
+
+                                try {
+                                    $availableStock = $product->getStockInUnit($unitId);
+                                    $unit = Unit::find($unitId);
+
+                                    return '📦 Available: ' . number_format($availableStock, 2) . ' ' . ($unit->abbreviation ?? $unit->name);
+                                } catch (\Exception $e) {
+                                    return null;
+                                }
+                            }),
 
                         TextInput::make('quantity')
                             ->numeric()
                             ->default(1)
-                            ->minValue(1)
+                            ->minValue(0.01)
+                            ->step(0.01)
                             ->required()
                             ->live(onBlur: true)
                             ->afterStateUpdated(function ($state, Get $get, Set $set) {
@@ -198,6 +302,32 @@ class SaleForm
                                 $total = collect($parent)->sum('subtotal');
                                 $set('../../total', $total);
                             })
+                            ->rules([
+                                fn (Get $get): Closure => function (string $attribute, $value, Closure $fail) use ($get) {
+                                    $productId = $get('product_id');
+                                    $unitId = $get('unit_id');
+
+                                    if (!$productId || !$unitId) return;
+
+                                    $product = Product::find($productId);
+                                    if (!$product) return;
+
+                                    try {
+                                        $availableStock = $product->getStockInUnit($unitId);
+                                        $unit = Unit::find($unitId);
+
+                                        if ($value > $availableStock) {
+                                            $fail(
+                                                'Insufficient stock! Available: ' .
+                                                number_format($availableStock, 2) . ' ' .
+                                                ($unit->abbreviation ?? $unit->name)
+                                            );
+                                        }
+                                    } catch (\Exception $e) {
+                                        $fail('Error checking stock: ' . $e->getMessage());
+                                    }
+                                },
+                            ])
                             ->suffixIcon('heroicon-o-plus-circle')
                             ->extraInputAttributes(['class' => 'text-center']),
 
@@ -217,39 +347,45 @@ class SaleForm
                             ->required()
                             ->extraInputAttributes(['class' => 'font-bold']),
                     ])
-                    ->columns(4)
+                    ->columns(5)
                     ->reorderable(false)
                     ->collapsible()
-                    ->itemLabel(fn(array $state, int $index = 0): ?string =>
-                    isset($state['product_id'])
-                        ? sprintf(
-                        '🛍️ #%d - %s × %d',
-                        $index + 1,
-                        Product::find($state['product_id'])?->name ?? 'Unknown',
-                        $state['quantity'] ?? 1
-                    )
-                        : '🛍️ Item #' . ($index + 1)
-                    )
+                    ->itemLabel(function (array $state, int $index = 0): ?string {
+                        if (!isset($state['product_id'])) {
+                            return '🛍️ Item #' . ($index + 1);
+                        }
+
+                        $product = Product::find($state['product_id']);
+                        $unit = isset($state['unit_id']) ? Unit::find($state['unit_id']) : null;
+
+                        return sprintf(
+                            '🛍️ #%d - %s × %s %s',
+                            $index + 1,
+                            $product?->name ?? 'Unknown',
+                            $state['quantity'] ?? 1,
+                            $unit ? ($unit->abbreviation ?? $unit->name) : ''
+                        );
+                    })
                     ->deleteAction(
-                        fn(Action $action) => $action
-                            ->requiresConfirmation()
-                            ->after(function (Get $get, Set $set) {
-                                // Recalculate total after deletion
-                                $items = $get('saleItems') ?? [];
-                                $total = collect($items)->sum('subtotal');
-                                $set('total', $total);
-                            })
-                    )
-                    ->addable(false)
-                    ->defaultItems(0)
-                    ->columnSpanFull()
-                    ->hidden(fn(Get $get) => empty($get('saleItems')))
-                    ->live()
-                    ->afterStateUpdated(function ($state, Set $set) {
-                        // ADDED: Recalculate total whenever cart changes
-                        $total = collect($state)->sum('subtotal');
-                        $set('../../total', $total);
-                    }),
+        fn(Action $action) => $action
+            ->requiresConfirmation()
+            ->after(function (Get $get, Set $set) {
+                // Recalculate total after deletion
+                $items = $get('saleItems') ?? [];
+                $total = collect($items)->sum('subtotal');
+                $set('total', $total);
+            })
+    )
+        ->addable(false)
+        ->defaultItems(0)
+        ->columnSpanFull()
+        ->hidden(fn(Get $get) => empty($get('saleItems')))
+        ->live()
+        ->afterStateUpdated(function ($state, Set $set) {
+            // Recalculate total whenever cart changes
+            $total = collect($state)->sum('subtotal');
+            $set('total', $total);
+        }),
 
                 Placeholder::make('empty_cart')
                     ->content('🛒 Your cart is empty. Search and select products above to add them.')
@@ -257,36 +393,35 @@ class SaleForm
                     ->columnSpanFull(),
             ])
             ->headerActions([
-                Action::make('clearCart')
-                    ->label('Clear Cart')
-                    ->icon('heroicon-o-trash')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->action(function (Set $set) {
-                        $set('saleItems', []);
-                        $set('total', 0);
-                        $set('amount_paid', 0);
-                        $set('change', 0);
-                    })
-                    ->visible(fn(Get $get) => !empty($get('saleItems'))),
-            ])
-            ->columnSpan(2)
-            ->collapsible()
-            ->collapsed(false);
+        Action::make('clearCart')
+            ->label('Clear Cart')
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->action(function (Set $set) {
+                $set('saleItems', []);
+                $set('total', 0);
+                $set('amount_paid', 0);
+                $set('change', 0);
+            })
+            ->visible(fn(Get $get) => !empty($get('saleItems'))),
+    ])
+        ->columnSpan(2)
+        ->collapsible()
+        ->collapsed(false);
     }
+
     protected static function paymentDetailsSection(): Component
     {
         return Grid::make(4)
             ->schema([
-
                 TextInput::make('total')
                     ->numeric()
                     ->prefix('₱')
                     ->default(0)
                     ->disabled()
                     ->dehydrated()
-                    ->required()
-                    ->hiddenOn('forms'),
+                    ->required(),
 
                 TextInput::make('amount_paid')
                     ->label('Amount Paid')

@@ -108,61 +108,26 @@ class Sale extends Model
     // Boot method for model events
     protected static function booted(): void
     {
-        // Generate invoice number if not provided
+        // Auto invoice
         static::creating(function ($sale) {
-            if (empty($sale->invoice_number)) {
+            if (!$sale->invoice_number) {
                 $sale->invoice_number = 'INV-' . strtoupper(uniqid());
             }
         });
 
-        // Update product stock after sale is created
-        static::created(function ($sale) {
-            foreach ($sale->saleItems as $item) {
-                $product = Product::find($item->product_id);
-                if ($product) {
-                    $product->decrement('stock', $item->quantity);
-                }
-            }
-        });
-
-        // Handle stock adjustments when sale is deleted
+        // Delete: reverse stock + delete items
         static::deleting(function ($sale) {
-            // Return stock when sale is deleted
+            // ✅ FIXED: Use product's addStock method for proper conversion
             foreach ($sale->saleItems as $item) {
                 $product = Product::find($item->product_id);
+
                 if ($product) {
-                    $product->increment('stock', $item->quantity);
+                    // Return stock using the product's conversion method
+                    $product->addStock($item->quantity, $item->unit_id);
                 }
             }
 
-            // Delete related sale items
             $sale->saleItems()->delete();
-        });
-
-        // Handle stock updates when sale is being updated
-        static::updating(function ($sale) {
-            // Get original sale items before update
-            $originalSale = static::find($sale->id);
-
-            if ($originalSale) {
-                // Restore stock from original items
-                foreach ($originalSale->saleItems as $item) {
-                    $product = Product::find($item->product_id);
-                    if ($product) {
-                        $product->increment('stock', $item->quantity);
-                    }
-                }
-            }
-        });
-
-        // Deduct stock for updated items
-        static::updated(function ($sale) {
-            foreach ($sale->saleItems as $item) {
-                $product = Product::find($item->product_id);
-                if ($product) {
-                    $product->decrement('stock', $item->quantity);
-                }
-            }
         });
     }
 
@@ -198,8 +163,8 @@ class Sale extends Model
 
     public function recalculate(): void
     {
-        $this->total = $this->calculateTotal();
-        $this->change = $this->calculateChange();
+        $this->total = $this->saleItems->sum('subtotal');
+        $this->change = max(0, $this->amount_paid - $this->total);
         $this->save();
     }
 
@@ -217,5 +182,23 @@ class Sale extends Model
     public function getFormattedChangeAttribute(): string
     {
         return '₱' . number_format($this->change, 2);
+    }
+
+    /**
+     * Get total profit from all sale items
+     */
+    public function getTotalProfitAttribute(): float
+    {
+        return $this->saleItems->sum(function ($item) {
+            return $item->profit;
+        });
+    }
+
+    /**
+     * Get formatted total profit
+     */
+    public function getFormattedTotalProfitAttribute(): string
+    {
+        return '₱' . number_format($this->total_profit, 2);
     }
 }
