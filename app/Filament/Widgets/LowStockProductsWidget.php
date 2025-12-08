@@ -20,6 +20,7 @@ class LowStockProductsWidget extends TableWidget
             ->description('Products at or below reorder level')
             ->query(
                 Product::query()
+                    ->with('sellingUnit')
                     ->whereColumn('stock', '<=', 'reorder_level')
                     ->orderBy('stock', 'asc')
             )
@@ -41,6 +42,7 @@ class LowStockProductsWidget extends TableWidget
 
                 Tables\Columns\TextColumn::make('stock')
                     ->badge()
+                    ->formatStateUsing(fn ($record) => $record->stock . ' ' . ($record->unit?->abbreviation ?? ''))
                     ->color(fn ($record) => match (true) {
                         $record->stock == 0 => 'danger',
                         $record->stock <= $record->reorder_level => 'warning',
@@ -50,33 +52,14 @@ class LowStockProductsWidget extends TableWidget
 
                 Tables\Columns\TextColumn::make('reorder_level')
                     ->label('Reorder At')
+                    ->formatStateUsing(fn ($record) => $record->reorder_level . ' ' . ($record->unit?->abbreviation ?? ''))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('selling_price')
                     ->money('PHP')
                     ->sortable(),
             ])
-            ->actions([
-                Action::make('restock')
-                    ->icon('heroicon-o-plus-circle')
-                    ->color('success')
-                    ->form([
-                        \Filament\Forms\Components\TextInput::make('quantity')
-                            ->label('Restock Quantity')
-                            ->numeric()
-                            ->required()
-                            ->minValue(1)
-                            ->default(10),
-                    ])
-                    ->action(function (Product $record, array $data) {
-                        $record->increment('stock', $data['quantity']);
-                        \Filament\Notifications\Notification::make()
-                            ->success()
-                            ->title('Stock Updated')
-                            ->body($record->name . ' restocked with ' . $data['quantity'] . ' units.')
-                            ->send();
-                    }),
-            ])
+            ->searchable(false) // Disable search bar
             ->emptyStateHeading('All products have sufficient stock')
             ->emptyStateDescription('No products are currently below their reorder level.')
             ->emptyStateIcon('heroicon-o-check-circle');
