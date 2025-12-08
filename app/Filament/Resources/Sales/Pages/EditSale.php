@@ -12,27 +12,18 @@ class EditSale extends EditRecord
 {
     protected static string $resource = SaleResource::class;
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            Actions\DeleteAction::make()
-                ->requiresConfirmation()
-                ->modalHeading('Delete Sale')
-                ->modalDescription('Are you sure you want to delete this sale? This action cannot be undone and will restore the stock.')
-                ->modalSubmitActionLabel('Yes, delete it')
-                ->successNotification(
-                    Notification::make()
-                        ->success()
-                        ->title('Sale deleted')
-                        ->body('The sale has been deleted and stock has been restored.')
-                ),
-        ];
-    }
 
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
+
+    public function getHeader(): ?\Illuminate\Contracts\View\View
+    {
+        return view('filament.sales.critical-warning');
+    }
+
+
 
     protected function getSavedNotification(): ?Notification
     {

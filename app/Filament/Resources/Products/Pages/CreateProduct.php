@@ -23,8 +23,9 @@ class CreateProduct extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return Action::make('store')
-            ->label('Create Product');
+        return Action::make()
+            ->label('Create Product')
+            ->submit('save');
     }
 
     protected function getCancelFormAction(): Action

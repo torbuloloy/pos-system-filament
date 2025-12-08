@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Resources\Products\ProductResource;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Grid;
@@ -10,15 +12,18 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Livewire\WithPagination;
 
-class ViewProduct extends ViewRecord implements HasTable
+class ViewProduct extends ViewRecord
 {
-    use InteractsWithTable;
+    use WithPagination;
 
     protected static string $resource = ProductResource::class;
-
+    protected string $view = 'filament.view-product';
+    public $changeTypeFilter = '';
+    public $eventFilter = '';
+    public $perPage = 10;
     public function infolist(Schema $schema): Schema
     {
         return $schema
@@ -81,111 +86,109 @@ class ViewProduct extends ViewRecord implements HasTable
             ]);
     }
 
-    public function table(Table $table): Table
+    public function updatedChangeTypeFilter()
     {
-        return $table
-            ->heading('Price & Stock History')
-            ->query(
-                \Spatie\Activitylog\Models\Activity::query()
-                    ->where('subject_type', \App\Models\Product::class)
-                    ->where('subject_id', $this->record->id)
-                    ->whereIn('event', ['updated', 'created'])
-                    ->latest()
-            )
-            ->columns([
-                TextColumn::make('created_at')
-                    ->label('Date & Time')
-                    ->dateTime('M d, Y h:i A')
-                    ->sortable(),
+        $this->resetPage();
+    }
 
-                TextColumn::make('causer.name')
-                    ->label('User')
-                    ->default('System')
-                    ->badge()
-                    ->color('info'),
+    public function updatedEventFilter()
+    {
+        $this->resetPage();
+    }
 
-                TextColumn::make('event')
-                    ->label('Action')
-                    ->badge()
-                    ->color(fn ($state) => match ($state) {
-                        'created' => 'success',
-                        'updated' => 'warning',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn ($state) => ucfirst($state)),
+    public function updatedPerPage()
+    {
+        $this->resetPage();
+    }
 
-                TextColumn::make('properties')
-                    ->label('Change Type')
-                    ->badge()
-                    ->formatStateUsing(function ($state) {
-                        $attrs = $state['attributes'] ?? [];
-                        $old = $state['old'] ?? [];
+    public function getFilteredActivities()
+    {
+        $query = \Spatie\Activitylog\Models\Activity::query()
+            ->where('subject_type', 'App\\Models\\Product')
+            ->where('subject_id', $this->record->id);
 
-                        $changes = [];
+        // Filter by event (created/updated)
+        if ($this->eventFilter) {
+            $query->where('event', $this->eventFilter);
+        }
 
-                        if (isset($old['cost_price']) && $old['cost_price'] != ($attrs['cost_price'] ?? null)) {
-                            $changes[] = 'Cost Price';
-                        }
-                        if (isset($old['selling_price']) && $old['selling_price'] != ($attrs['selling_price'] ?? null)) {
-                            $changes[] = 'Selling Price';
-                        }
-                        if (isset($old['stock']) && $old['stock'] != ($attrs['stock'] ?? null)) {
-                            $oldStock = $old['stock'];
-                            $newStock = $attrs['stock'] ?? 0;
-                            if ($newStock > $oldStock) {
-                                $changes[] = 'Restocked';
-                            } else {
-                                $changes[] = 'Stock Sold';
-                            }
-                        }
+        // Filter by change type
+        if ($this->changeTypeFilter) {
+            $query->where(function ($q) {
+                if ($this->changeTypeFilter === 'price') {
+                    $q->whereRaw("JSON_EXTRACT(properties, '$.old.cost_price') IS NOT NULL")
+                        ->orWhereRaw("JSON_EXTRACT(properties, '$.old.selling_price') IS NOT NULL");
+                } elseif ($this->changeTypeFilter === 'stock_sold') {
+                    $q->whereRaw("JSON_EXTRACT(properties, '$.old.stock') > JSON_EXTRACT(properties, '$.attributes.stock')");
+                } elseif ($this->changeTypeFilter === 'restocked') {
+                    $q->whereRaw("JSON_EXTRACT(properties, '$.old.stock') < JSON_EXTRACT(properties, '$.attributes.stock')");
+                }
+            });
+        }
 
-                        return empty($changes) ? 'Initial Entry' : implode(', ', $changes);
-                    })
-                    ->color(fn ($state) => 'primary'),
+        return $query->latest()->paginate($this->perPage);
+    }
 
-                TextColumn::make('properties')
-                    ->label('Old Value')
-                    ->formatStateUsing(function ($state) {
-                        $old = $state['old'] ?? [];
-                        $values = [];
+    public function getChangeType($activity)
+    {
+        $attrs = $activity->properties['attributes'] ?? [];
+        $old = $activity->properties['old'] ?? [];
+        $changes = [];
 
-                        if (isset($old['cost_price'])) {
-                            $values[] = 'Cost: ₱' . number_format($old['cost_price'], 2);
-                        }
-                        if (isset($old['selling_price'])) {
-                            $values[] = 'Selling: ₱' . number_format($old['selling_price'], 2);
-                        }
-                        if (isset($old['stock'])) {
-                            $values[] = 'Stock: ' . $old['stock'];
-                        }
+        if (isset($old['cost_price']) && $old['cost_price'] != ($attrs['cost_price'] ?? null)) {
+            $changes[] = 'Cost Price Updated';
+        }
+        if (isset($old['selling_price']) && $old['selling_price'] != ($attrs['selling_price'] ?? null)) {
+            $changes[] = 'Selling Price Updated';
+        }
+        if (isset($old['stock']) && $old['stock'] != ($attrs['stock'] ?? null)) {
+            $oldStock = $old['stock'];
+            $newStock = $attrs['stock'] ?? 0;
+            if ($newStock > $oldStock) {
+                $changes[] = '📦 Restocked';
+            } else {
+                $changes[] = '🛍️ Stock Sold';
+            }
+        }
 
-                        return empty($values) ? '-' : implode(' | ', $values);
-                    }),
+        return empty($changes) ? '✨ Initial Entry' : implode(', ', $changes);
+    }
 
-                TextColumn::make('properties')
-                    ->label('New Value')
-                    ->formatStateUsing(function ($state) {
-                        $attrs = $state['attributes'] ?? [];
-                        $old = $state['old'] ?? [];
-                        $values = [];
+    public function getOldValues($activity)
+    {
+        $old = $activity->properties['old'] ?? [];
+        $values = [];
 
-                        if (isset($old['cost_price']) && isset($attrs['cost_price']) && $old['cost_price'] != $attrs['cost_price']) {
-                            $values[] = 'Cost: ₱' . number_format($attrs['cost_price'], 2);
-                        }
-                        if (isset($old['selling_price']) && isset($attrs['selling_price']) && $old['selling_price'] != $attrs['selling_price']) {
-                            $values[] = 'Selling: ₱' . number_format($attrs['selling_price'], 2);
-                        }
-                        if (isset($old['stock']) && isset($attrs['stock']) && $old['stock'] != $attrs['stock']) {
-                            $values[] = 'Stock: ' . $attrs['stock'];
-                        }
+        if (isset($old['cost_price'])) {
+            $values[] = 'Cost: ₱' . number_format($old['cost_price'], 2);
+        }
+        if (isset($old['selling_price'])) {
+            $values[] = 'Selling: ₱' . number_format($old['selling_price'], 2);
+        }
+        if (isset($old['stock'])) {
+            $values[] = 'Stock: ' . $old['stock'];
+        }
 
-                        return empty($values) ? '-' : implode(' | ', $values);
-                    })
-                    ->weight('bold')
-                    ->color('success'),
-            ])
-            ->defaultSort('created_at', 'desc')
-            ->paginated([10, 25, 50]);
+        return empty($values) ? '-' : implode(' | ', $values);
+    }
+
+    public function getNewValues($activity)
+    {
+        $attrs = $activity->properties['attributes'] ?? [];
+        $old = $activity->properties['old'] ?? [];
+        $values = [];
+
+        if (isset($old['cost_price']) && isset($attrs['cost_price']) && $old['cost_price'] != $attrs['cost_price']) {
+            $values[] = 'Cost: ₱' . number_format($attrs['cost_price'], 2);
+        }
+        if (isset($old['selling_price']) && isset($attrs['selling_price']) && $old['selling_price'] != $attrs['selling_price']) {
+            $values[] = 'Selling: ₱' . number_format($attrs['selling_price'], 2);
+        }
+        if (isset($old['stock']) && isset($attrs['stock']) && $old['stock'] != $attrs['stock']) {
+            $values[] = 'Stock: ' . $attrs['stock'];
+        }
+
+        return empty($values) ? '-' : implode(' | ', $values);
     }
 
     protected function getHeaderActions(): array

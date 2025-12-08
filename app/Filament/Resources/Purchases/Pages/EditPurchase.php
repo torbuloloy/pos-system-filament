@@ -15,6 +15,10 @@ class EditPurchase extends EditRecord
 {
     protected static string $resource = PurchaseResource::class;
 
+    public function getHeader(): ?\Illuminate\Contracts\View\View
+    {
+        return view('filament.sales.critical-warning');
+    }
     protected function getHeaderActions(): array
     {
         return [

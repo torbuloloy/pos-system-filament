@@ -143,8 +143,8 @@ class SalesTable
             ])
             ->actions([
                 ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                //EditAction::make(),
+                //DeleteAction::make(),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
