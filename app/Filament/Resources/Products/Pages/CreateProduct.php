@@ -66,4 +66,17 @@ class CreateProduct extends CreateRecord
             ->url($this->getResource()::getUrl('index'))
             ->color('danger');
     }
+    protected function beforeCreate(): void
+    {
+        if (!session('owner_authenticated')) {
+            Notification::make()
+                ->title('Access Denied')
+                ->body('You must authenticate as owner before adding products.')
+                ->danger()
+                ->send();
+
+            abort(403);
+        }
+    }
+
 }
