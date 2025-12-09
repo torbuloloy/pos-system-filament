@@ -13,6 +13,9 @@ class CreatePurchase extends CreateRecord
     protected static string $resource = PurchaseResource::class;
     protected static bool $canCreateAnother = false;
 
+    protected function getRedirectUrl(): string{
+        return $this->getResource()::getUrl('index');
+    }
     protected function afterCreate(): void
     {
         $product = Product::find($this->record->product_id);

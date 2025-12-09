@@ -15,6 +15,7 @@ class EditPurchase extends EditRecord
 {
     protected static string $resource = PurchaseResource::class;
 
+
     public function getHeader(): ?\Illuminate\Contracts\View\View
     {
         return view('filament.sales.critical-warning');
@@ -93,10 +94,12 @@ class EditPurchase extends EditRecord
             $product->save();
         }
 
-        foreach ($this->record->items as $item) {
-            $product = $item->product;
-            $product->stock += $item->quantity;
-            $product->save();
+        foreach ($this->record->items ?? [] as $item) {
+            if ($item->product) {
+                $product = $item->product;
+                $product->stock += $item->quantity;
+                $product->save();
+            }
         }
     }
 
@@ -111,6 +114,9 @@ class EditPurchase extends EditRecord
         if ($product && $difference != 0) {
             $product->increment('stock', $difference);
         }
+    }
+    protected function getRedirectUrl(): string{
+        return $this->getResource()::getUrl('index');
     }
 
 }
