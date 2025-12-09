@@ -4,79 +4,127 @@ namespace App\Filament\Widgets;
 
 use App\Models\Sale;
 use Filament\Widgets\ChartWidget;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Carbon\Carbon;
 
 class SalesChartWidget extends ChartWidget
 {
+    use InteractsWithPageFilters;
+
     protected static ?int $sort = 2;
     protected int | string | array $columnSpan = 2;
 
-    // 1. Define the available filters
-    protected function getFilters(): ?array
-    {
-        return [
-            'today' => 'Today',
-            'week' => 'Last 7 Days',
-            'month' => 'Last 30 Days',
-            'year' => 'This Year',
-        ];
-    }
-
-    public ?string $filter = 'week';
-
     public function getHeading(): string
     {
-        return match ($this->filter) {
+        $filters = $this->filters;
+        $period = $filters['period'] ?? 'today';
+
+        return match ($period) {
             'today' => 'Sales Overview (Today)',
-            'week' => 'Sales Overview (Last 7 Days)',
-            'month' => 'Sales Overview (Last 30 Days)',
-            'year' => 'Sales Overview (This Year)',
+            'yesterday' => 'Sales Overview (Yesterday)',
+            'this_week' => 'Sales Overview (This Week)',
+            'last_week' => 'Sales Overview (Last Week)',
+            'this_month' => 'Sales Overview (This Month)',
+            'last_month' => 'Sales Overview (Last Month)',
+            'this_year' => 'Sales Overview (This Year)',
+            'custom' => 'Sales Overview (Custom Period)',
             default => 'Sales Overview',
         };
     }
 
     protected function getData(): array
     {
-        $activeFilter = $this->filter;
+        $filters = $this->filters;
+        $period = $filters['period'] ?? 'this_month';
+
         $data = [];
         $labels = [];
 
-        // 4. Logic to handle different time ranges
-        if ($activeFilter === 'today') {
-            // Show hourly data for today
-            for ($i = 0; $i < 24; $i++) {
-                $start = Carbon::today()->addHours($i);
-                $end = Carbon::today()->addHours($i + 1);
+        // Handle different periods
+        if ($period === 'today' || $period === 'yesterday') {
+            // Show hourly data
+            $date = $period === 'today' ? Carbon::today() : Carbon::yesterday();
 
-                $labels[] = $start->format('h A'); // e.g., 10 AM
+            for ($i = 0; $i < 24; $i++) {
+                $start = $date->copy()->addHours($i);
+                $end = $date->copy()->addHours($i + 1);
+
+                $labels[] = $start->format('h A');
                 $data[] = Sale::whereBetween('sold_at', [$start, $end])->sum('total');
             }
         }
-        elseif ($activeFilter === 'year') {
+        elseif ($period === 'this_year') {
             // Show monthly data for the current year
             $now = Carbon::now();
             for ($i = 1; $i <= 12; $i++) {
                 $month = Carbon::create($now->year, $i, 1);
 
-                $labels[] = $month->format('M'); // e.g., Jan, Feb
-                // Only query if the month has passed or is current
+                $labels[] = $month->format('M');
                 if ($month->lte($now)) {
                     $data[] = Sale::whereYear('sold_at', $now->year)
                         ->whereMonth('sold_at', $i)
                         ->sum('total');
                 } else {
-                    $data[] = 0; // Future months
+                    $data[] = 0;
                 }
             }
         }
-        else {
-            // Default logic for 'week' (7 days) and 'month' (30 days)
-            $days = ($activeFilter === 'month') ? 29 : 6; // 0-based index
+        elseif ($period === 'this_week' || $period === 'last_week') {
+            // Show daily data for the week
+            $start = $period === 'this_week'
+                ? Carbon::now()->startOfWeek()
+                : Carbon::now()->subWeek()->startOfWeek();
 
-            for ($i = $days; $i >= 0; $i--) {
-                $date = Carbon::today()->subDays($i);
-                $labels[] = $date->format('M d');
+            for ($i = 0; $i < 7; $i++) {
+                $date = $start->copy()->addDays($i);
+                $labels[] = $date->format('D, M d');
                 $data[] = Sale::whereDate('sold_at', $date)->sum('total');
+            }
+        }
+        elseif ($period === 'this_month' || $period === 'last_month') {
+            // Show daily data for the month
+            $start = $period === 'this_month'
+                ? Carbon::now()->startOfMonth()
+                : Carbon::now()->subMonth()->startOfMonth();
+            $end = $period === 'this_month'
+                ? Carbon::now()->endOfMonth()
+                : Carbon::now()->subMonth()->endOfMonth();
+
+            $currentDate = $start->copy();
+            while ($currentDate->lte($end)) {
+                $labels[] = $currentDate->format('M d');
+                $data[] = Sale::whereDate('sold_at', $currentDate)->sum('total');
+                $currentDate->addDay();
+            }
+        }
+        elseif ($period === 'custom') {
+            // Show data based on custom date range
+            $startDate = Carbon::parse($filters['start_date'] ?? now()->startOfMonth());
+            $endDate = Carbon::parse($filters['end_date'] ?? now());
+
+            $daysDiff = $startDate->diffInDays($endDate);
+
+            // If range is more than 60 days, group by week
+            if ($daysDiff > 60) {
+                $currentDate = $startDate->copy()->startOfWeek();
+                while ($currentDate->lte($endDate)) {
+                    $weekEnd = $currentDate->copy()->endOfWeek();
+                    if ($weekEnd->gt($endDate)) {
+                        $weekEnd = $endDate;
+                    }
+
+                    $labels[] = $currentDate->format('M d');
+                    $data[] = Sale::whereBetween('sold_at', [$currentDate, $weekEnd])->sum('total');
+                    $currentDate->addWeek();
+                }
+            } else {
+                // Show daily data
+                $currentDate = $startDate->copy();
+                while ($currentDate->lte($endDate)) {
+                    $labels[] = $currentDate->format('M d');
+                    $data[] = Sale::whereDate('sold_at', $currentDate)->sum('total');
+                    $currentDate->addDay();
+                }
             }
         }
 
@@ -102,9 +150,7 @@ class SalesChartWidget extends ChartWidget
 
     public function getDescription(): ?string
     {
-        // Calculate total from the current dataset
         $data = $this->getCachedData();
-        // Null check in case data hasn't loaded yet
         if (empty($data['datasets'][0]['data'])) {
             return null;
         }
