@@ -6,14 +6,28 @@ use App\Filament\Resources\Sales\SaleResource;
 use App\Models\Product;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
 
 class CreateSale extends CreateRecord
 {
     protected static string $resource = SaleResource::class;
     protected static bool $canCreateAnother = false;
 
+    /**
+     * @throws Halt
+     */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        if (empty($data['saleItems']) || count($data['saleItems']) === 0) {
+            \Filament\Notifications\Notification::make()
+                ->danger()
+                ->title('Cart is Empty')
+                ->body('Please add at least one product to the cart before creating a sale.')
+                ->persistent()
+                ->send();
+
+            $this->halt();
+        }
         // Calculate total from sale items
         $total = 0;
         if (isset($data['saleItems']) && is_array($data['saleItems'])) {
@@ -67,8 +81,20 @@ class CreateSale extends CreateRecord
     protected function getCreateFormAction(): Action
     {
         return Action::make('create')
-           ->label('Complete Sale')
-            ->submit('create');
+            ->label('Complete Sale')
+            ->submit('create')
+            ->requiresConfirmation(function () {
+                $data = $this->form->getState();
+                return !empty($data['saleItems']) && count($data['saleItems']) > 0;
+            })
+            ->modalHeading('Complete Sale?')
+            ->modalDescription(function () {
+                $data = $this->form->getState();
+                $itemCount = count($data['saleItems'] ?? []);
+                $total = $data['total'] ?? 0;
+                return "You are about to complete a sale with {$itemCount} item(s) for a total of ₱" . number_format($total, 2);
+            })
+            ->modalSubmitActionLabel('Complete Sale');
     }
     protected function getCancelFormAction(): Action
     {

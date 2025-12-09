@@ -54,9 +54,9 @@ class SaleForm
                         DateTimePicker::make('sold_at')
                             ->label('Date & Time')
                             ->default(now())
+                            ->disabled()
                             ->timezone('Asia/Manila')
-                            ->required()
-                            ->native(false),
+                            ->required(),
 
                         Select::make('customer_id')
                             ->label('Customer (Optional)')
