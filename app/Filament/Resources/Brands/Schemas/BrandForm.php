@@ -16,4 +16,5 @@ class BrandForm
                     ->required(),
             ]);
     }
+
 }
