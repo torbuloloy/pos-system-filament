@@ -32,6 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->brandName('Rheyma Hardware')
             ->registration()
             ->favicon(asset('storage/computer.png'))
             ->defaultThemeMode(ThemeMode::Light)

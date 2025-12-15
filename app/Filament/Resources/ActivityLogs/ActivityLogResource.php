@@ -69,4 +69,9 @@ class ActivityLogResource extends Resource
     {
         return false;
     }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Configuration';
+    }
 }
