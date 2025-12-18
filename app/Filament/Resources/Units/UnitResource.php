@@ -51,4 +51,28 @@ class UnitResource extends Resource
     {
         return 'Configuration';
     }
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('view_units') ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->can('create_units') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->can('edit_units') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('delete_units') ?? false;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return auth()->user()?->can('view_units') ?? false;
+    }
 }

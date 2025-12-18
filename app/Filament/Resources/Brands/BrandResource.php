@@ -52,4 +52,5 @@ class BrandResource extends Resource
     {
         return 'Configuration';
     }
+
 }

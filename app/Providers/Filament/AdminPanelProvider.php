@@ -37,6 +37,9 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('storage/computer.png'))
             ->defaultThemeMode(ThemeMode::Light)
             ->topNavigation()
+            ->authMiddleware([
+                \App\Http\Middleware\RedirectCashier::class,
+            ])
             ->navigationItems([
                 NavigationItem::make('POS')
                     ->url(fn () => SaleResource::getUrl('create'))

@@ -50,28 +50,19 @@ class ActivityLogResource extends Resource
         ];
     }
 
-    public static function canCreate(): bool
+    public static function canViewAny(): bool
     {
-        return false;
+        return auth()->user()?->can('view_activity_logs') ?? false;
     }
 
-    public static function canEdit($record): bool
+    public static function shouldRegisterNavigation(): bool
     {
-        return false;
-    }
-
-    public static function canDelete($record): bool
-    {
-        return false;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return false;
+        return auth()->user()?->can('view_activity_logs') ?? false;
     }
 
     public static function getNavigationGroup(): ?string
     {
         return 'Configuration';
     }
+
 }

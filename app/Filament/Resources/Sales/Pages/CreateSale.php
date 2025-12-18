@@ -28,6 +28,7 @@ class CreateSale extends CreateRecord
 
             $this->halt();
         }
+
         // Calculate total from sale items
         $total = 0;
         if (isset($data['saleItems']) && is_array($data['saleItems'])) {
@@ -56,27 +57,47 @@ class CreateSale extends CreateRecord
             'notes' => $data['notes'] ?? null,
         ]);
 
-        // Now create sale items and update stock (only once per product)
+        // Now create sale items and update stock
         if (isset($data['saleItems']) && is_array($data['saleItems'])) {
             foreach ($data['saleItems'] as $item) {
-                // Create the sale item
+                // Create the sale item with unit_id
                 $record->saleItems()->create([
                     'product_id' => $item['product_id'],
+                    'unit_id' => $item['unit_id'], // Add this line
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'subtotal' => $item['subtotal'],
                 ]);
 
-                // Update product stock ONCE
+                // Update product stock based on the unit
                 $product = Product::find($item['product_id']);
                 if ($product) {
-                    $product->stock = $product->stock - $item['quantity'];
-                    $product->save(); // This triggers activity log once
+                    // Convert quantity from sale unit to base unit
+                    $quantityInBaseUnit = $product->convertToBaseUnit(
+                        $item['quantity'],
+                        $item['unit_id']
+                    );
+
+                    $product->stock = $product->stock - $quantityInBaseUnit;
+                    $product->save();
                 }
             }
         }
 
         return $record;
+    }
+
+    protected function afterCreate(): void
+    {
+        $receiptUrl = url('/admin/receipts/' . $this->record->id);
+
+        $this->js(<<<JS
+            window.open(
+                '{$receiptUrl}',
+                'Receipt',
+                'width=300,height=600,scrollbars=yes'
+            );
+        JS);
     }
     protected function getCreateFormAction(): Action
     {
@@ -96,6 +117,7 @@ class CreateSale extends CreateRecord
             })
             ->modalSubmitActionLabel('Complete Sale');
     }
+
     protected function getCancelFormAction(): Action
     {
         return Action::make('cancel')
@@ -103,5 +125,22 @@ class CreateSale extends CreateRecord
             ->color('danger')
             ->url($this->getResource()::getUrl('index'));
     }
+
+    protected function getRedirectUrl(): string
+    {
+        // For cashiers, stay on the create page
+        if (auth()->user()->hasRole('cashier')) {
+            return static::getResource()::getUrl('create');
+        }
+
+        // For others, redirect to list page
+        return static::getResource()::getUrl('index');
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return 'Sale completed successfully!';
+    }
+
 
 }

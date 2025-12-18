@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ReceiptController;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
@@ -9,6 +10,11 @@ use Laravel\Fortify\Features;
 
 Route::get('/', function (){
     return redirect('/admin/login');
+});
+
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/admin/receipts/{sale}', [ReceiptController::class, 'show'])
+        ->name('receipts.show');
 });
 
 Route::view('dashboard', 'dashboard')

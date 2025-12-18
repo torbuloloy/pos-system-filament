@@ -54,7 +54,7 @@ class SaleForm
                         DateTimePicker::make('sold_at')
                             ->label('Date & Time')
                             ->default(now())
-                            ->disabled()
+                            //->disabled()
                             ->timezone('Asia/Manila')
                             ->required(),
 
@@ -184,7 +184,7 @@ class SaleForm
         return Section::make('Shopping Cart')
             ->schema([
                     Repeater::make('saleItems')
-                        ->relationship('saleItems')
+                        //->relationship('saleItems')
                         ->schema([
                         Select::make('product_id')
                             ->label('Product')
@@ -205,7 +205,7 @@ class SaleForm
                                 $quantity = $get('quantity') ?? 1;
                                 $set('subtotal', $quantity * $product->selling_price);
                             })
-                            ->disabled(fn (Get $get) => $get('../../') !== null) // Disable if in view/edit mode
+                            ->disabled(fn (Get $get) => $get('../../') !== null)
                             ->dehydrated(),
 
                         Select::make('unit_id')

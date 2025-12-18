@@ -68,4 +68,12 @@ class Dashboard extends BaseDashboard
             \App\Filament\Widgets\RecentSalesWidget::class,
         ];
     }
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('view_dashboard') ?? false;
+    }
+    public static function shouldRegisterNavigation(): bool
+    {
+        return auth()->user()?->can('view_users') ?? false;
+    }
 }
