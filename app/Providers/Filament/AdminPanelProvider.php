@@ -45,6 +45,7 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn () => SaleResource::getUrl('create'))
                     ->icon('heroicon-o-shopping-cart')
                     ->sort(-1)
+                    ->visible(fn () => auth()->user()?->can('create_sales'))
                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.resources.sales.sales.create')),
             ])
             ->globalSearch(false)

@@ -67,15 +67,10 @@ class UserForm
                 ->relationship('permissions', 'name')
                 ->columns(2)
                 ->searchable()
-                ->options(
-                    Permission::all()
-                        ->mapWithKeys(fn ($permission) => [
-                            $permission->name =>
-                                str($permission->name)
-                                    ->replace('_', ' ')
-                                    ->title(),
-                        ])
-                        ->toArray()
+                ->getOptionLabelFromRecordUsing(
+                    fn ($record) => str($record->name)
+                        ->replace('_', ' ')
+                        ->title()
                 )
                 ->helperText('Grant specific permissions beyond the role defaults')
                 ->hidden(fn ($get) => $get('role') === 'admin'),
