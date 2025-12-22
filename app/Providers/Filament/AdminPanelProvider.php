@@ -32,14 +32,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('Rheyma Hardware')
-            ->registration()
+            ->brandName('RHEYMA HARDWARE')
             ->favicon(asset('storage/computer.png'))
             ->defaultThemeMode(ThemeMode::Light)
             ->topNavigation()
-            ->authMiddleware([
-                \App\Http\Middleware\RedirectCashier::class,
-            ])
             ->navigationItems([
                 NavigationItem::make('POS')
                     ->url(fn () => SaleResource::getUrl('create'))

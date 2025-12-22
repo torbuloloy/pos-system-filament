@@ -73,4 +73,5 @@ class RecentSalesWidget extends TableWidget
             ->emptyStateDescription('Recent transactions will appear here.')
             ->emptyStateIcon('heroicon-o-shopping-cart');
     }
+
 }

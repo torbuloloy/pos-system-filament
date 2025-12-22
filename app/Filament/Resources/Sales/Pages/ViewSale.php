@@ -22,10 +22,12 @@ class ViewSale extends ViewRecord
     {
         return [
             Actions\EditAction::make()
-                ->icon('heroicon-o-pencil-square'),
+                ->icon('heroicon-o-pencil-square')
+                ->visible(fn () => auth()->user()?->hasRole('admin')),
 
             Actions\DeleteAction::make()
                 ->label('Void')
+                ->visible(fn () => auth()->user()?->hasRole('admin'))
                 ->requiresConfirmation()
                 ->modalHeading('Void Sale - Admin Authorization Required')
                 ->modalDescription('Are you sure you want to void this sale? Stock will be restored.')

@@ -86,4 +86,9 @@ class TopSellingProductsWidget extends TableWidget
             ->emptyStateDescription('Start making sales to see top performers here.')
             ->emptyStateIcon('heroicon-o-chart-bar');
     }
+    public static function canView(): bool
+    {
+        return auth()->user()?->hasRole('admin');
+    }
+
 }

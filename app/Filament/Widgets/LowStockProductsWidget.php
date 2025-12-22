@@ -71,4 +71,9 @@ class LowStockProductsWidget extends TableWidget
             ->emptyStateIcon('heroicon-o-check-circle');
 
     }
+    public static function canView(): bool
+    {
+        return auth()->user()?->hasRole('admin');
+    }
+
 }

@@ -76,7 +76,6 @@ class PermissionSeeder extends Seeder
 
             // Settings
             'manage_settings',
-            'view_dashboard',
 
             //activity logs
             'view_activity_logs',
@@ -123,7 +122,6 @@ class PermissionSeeder extends Seeder
             'create_sales',
             'edit_sales',
             'view_reports',
-            'view_dashboard',
         ]);
     }
 }

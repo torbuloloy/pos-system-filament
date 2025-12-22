@@ -133,4 +133,9 @@ class QuickStatsWidget extends StatsOverviewWidget
             'md' => 2,
         ];
     }
+    public static function canView(): bool
+    {
+        return auth()->user()?->hasRole('admin');
+    }
+
 }

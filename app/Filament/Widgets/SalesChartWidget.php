@@ -158,4 +158,9 @@ class SalesChartWidget extends ChartWidget
         $total = array_sum($data['datasets'][0]['data']);
         return 'Total period sales: ₱' . number_format($total, 2);
     }
+    public static function canView(): bool
+    {
+        return auth()->user()?->hasRole('admin');
+    }
+
 }

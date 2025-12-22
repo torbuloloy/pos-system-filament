@@ -195,16 +195,16 @@ class DatabaseSeeder extends Seeder
         // Roles & Permissions
         // ---------------------------------------
         Role::create(['name' => 'admin']);
-        Role::create(['name' => 'editor']);
-
-        Permission::create(['name' => 'create posts']);
-        Permission::create(['name' => 'edit posts']);
-        Permission::create(['name' => 'delete posts']);
 
         $admin = User::find(1);
         $admin->assignRole('admin');
 
         $this->command->info('✅ Database seeded successfully with 2,000 hardware products!');
         $this->command->info('✅ Product-Unit relationships created!');
+
+        $this->call([
+            PermissionSeeder::class,
+        ]);
+
     }
 }

@@ -166,4 +166,9 @@ class SalesOverviewWidget extends BaseWidget
             default => 'This Month\'s',
         };
     }
+    public static function canView(): bool
+    {
+        return auth()->user()?->hasRole('admin');
+    }
+
 }

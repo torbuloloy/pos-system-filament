@@ -1,0 +1,22 @@
+/* FULL login page background */
+.fi-auth-page {
+    background: linear-gradient(to right, #064e3b, #16a34a) !important;
+}
+
+/* Login card */
+.fi-auth-card {
+    background-color: white !important;
+    border-radius: 1rem;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+}
+
+/* Login button */
+.fi-btn-primary {
+    background-color: #16a34a !important;
+    border-color: #16a34a !important;
+}
+
+/* Input focus */
+.fi-input:focus {
+    border-color: #16a34a !important;
+}

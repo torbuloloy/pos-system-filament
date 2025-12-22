@@ -98,6 +98,9 @@ class CreateSale extends CreateRecord
                 'width=300,height=600,scrollbars=yes'
             );
         JS);
+
+        $this->fillForm();
+
     }
     protected function getCreateFormAction(): Action
     {
@@ -128,14 +131,9 @@ class CreateSale extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        // For cashiers, stay on the create page
-        if (auth()->user()->hasRole('cashier')) {
-            return static::getResource()::getUrl('create');
-        }
-
-        // For others, redirect to list page
-        return static::getResource()::getUrl('index');
+        return static::getResource()::getUrl('create');
     }
+
 
     protected function getCreatedNotificationTitle(): ?string
     {
