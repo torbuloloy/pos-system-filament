@@ -86,12 +86,15 @@ class ViewSale extends ViewRecord
                 ->icon('heroicon-o-printer')
                 ->color('gray')
                 ->action(function () {
-                    // Add your receipt printing logic here
-                    Notification::make()
-                        ->info()
-                        ->title('Print Receipt')
-                        ->body('Receipt printing feature coming soon!')
-                        ->send();
+                    $receiptUrl = url('/admin/receipts/' . $this->record->id);
+
+                    $this->js(<<<JS
+            window.open(
+                '{$receiptUrl}',
+                'Receipt',
+                'width=300,height=600,scrollbars=yes'
+            );
+        JS);
                 }),
         ];
     }

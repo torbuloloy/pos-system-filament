@@ -63,13 +63,13 @@ class CreateSale extends CreateRecord
                 // Create the sale item with unit_id
                 $record->saleItems()->create([
                     'product_id' => $item['product_id'],
-                    'unit_id' => $item['unit_id'], // Add this line
+                    'unit_id' => $item['unit_id'],
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'subtotal' => $item['subtotal'],
                 ]);
 
-                // Update product stock based on the unit
+                /*// Update product stock based on the unit
                 $product = Product::find($item['product_id']);
                 if ($product) {
                     // Convert quantity from sale unit to base unit
@@ -80,7 +80,7 @@ class CreateSale extends CreateRecord
 
                     $product->stock = $product->stock - $quantityInBaseUnit;
                     $product->save();
-                }
+                }*/
             }
         }
 

@@ -1,238 +1,238 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Receipt #{{ $sale->invoice_number }}</title>
     <style>
-        @media print {
-            @page {
-                width: 58mm;
-                margin: 0;
-            }
-            body {
-                margin: 0;
-                padding: 0;
-            }
-        }
-
+        /* RESET & BASICS */
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @page {
+            size: 58mm auto; /* Auto height */
+            margin: 0;
         }
 
         body {
-            font-family: inherit;
-            width: 58mm;
-            padding: 5mm;
-            font-size: 12pt;
-            line-height: 1.4;
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f0f0;
+            color: #000;
         }
 
+        /* MAIN RECEIPT CONTAINER */
         .receipt {
+            width: 58mm;
+            background-color: #fff;
+            margin: 0 auto;
+            padding: 4mm;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center; /* Global Center Alignment */
+        }
+
+        /* TYPOGRAPHY UTILITIES */
+        .font-mono { font-family: monospace; }
+        .bold { font-weight: 500; }
+        .heavy { font-weight: 800; }
+
+        .text-xs { font-size: 9pt; }
+        .text-sm { font-size: 10pt; }
+        .text-md { font-size: 11pt; }
+        .text-lg { font-size: 14pt; }
+        .text-xl { font-size: 16pt; }
+
+        /* SEPARATORS */
+        .divider {
+            border-top: 1px dashed #333;
+            margin: 8px 0;
+            width: 100%;
+        }
+        .divider-solid {
+            border-top: 2px solid #000;
+            margin: 8px 0;
             width: 100%;
         }
 
-        .center {
-            text-align: center;
-        }
-
-        .bold {
-            font-weight: normal;
-        }
-
+        /* HEADER */
         .store-name {
-            font-size: 11pt;
-            font-weight: bold;
-            margin-bottom: 2px;
+            text-transform: uppercase;
+            line-height: 1.1;
+            margin-bottom: 4px;
         }
-
-        .store-info {
+        .slip-type {
+            display: inline-block;
+            border: 2px solid #000;
+            padding: 2px 8px;
+            border-radius: 4px;
             font-size: 10pt;
-            margin-bottom: 1px;
-        }
-
-        .divider {
-            border-top: 1px dashed #000;
+            font-weight: 800;
             margin: 5px 0;
         }
 
-        .section {
-            margin: 5px 0;
+        .info-row {
+            font-family: monospace;
+            font-size: 9pt;
+            line-height: 1.4;
+            white-space: nowrap;
         }
 
-        .row {
-            display: flex;
-            justify-content: space-between;
-            margin: 2px 0;
-        }
-        .row1 {
-            display: flex;
-            justify-content: space-between;
-            margin: 2px 0;
-            font-size: 10pt;
-        }
 
-        .item-row {
-            margin: 3px 0;
-        }
-
-        .item-name {
-            font-weight: normal;
-        }
-
-        .item-details {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11pt;
-        }
-
-        .total-section {
+        /* ITEMS TABLE */
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
             margin-top: 5px;
-            font-size: 12pt;
+        }
+        table.items td {
+            padding-top: 4px;
+            text-align: center; /* Center table cells */
+        }
+        .item-name {
+            font-size: 10pt;
+            font-weight: 600;
+            display: block;
+        }
+        .item-math {
+            font-size: 9pt;
+            color: #333;
         }
 
+        /* TOTALS SECTION */
+        .totals {
+            margin-top: 5px;
+        }
         .total-row {
-            display: flex;
-            justify-content: space-between;
-            margin: 3px 0;
-        }
-
-        .grand-total {
-            font-size: 14pt;
-            font-weight: normal;
-            margin-top: 3px;
-        }
-
-        .footer {
-            margin-top: 8px;
+            margin-bottom: 3px;
             font-size: 10pt;
         }
+        .grand-total {
+            font-size: 12pt;
+            margin-top: 5px;
+            padding-top: 5px;
+        }
+
+        /* FOOTER */
+        .footer {
+            margin-top: 15px;
+            color: #333;
+        }
+
+        /* PRINT BUTTON */
+        .print-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2563eb;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            font-family: 'Inter', sans-serif;
+        }
+        .print-btn:hover { background: #1d4ed8; }
 
         @media print {
-            .no-print {
-                display: none !important;
+            body { background: none; }
+            .receipt {
+                width: 100%;
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
             }
-        }
-
-        .print-button {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            padding: 10px 20px;
-            background: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .print-button:hover {
-            background: #0056b3;
+            .no-print { display: none; }
+            * { color: #000 !important; }
         }
     </style>
 </head>
 <body>
-<button class="print-button no-print" onclick="window.print()">🖨️ Print Receipt</button>
+
+<button class="print-btn no-print" onclick="window.print()">🖨️ Print Receipt</button>
 
 <div class="receipt">
-    <!-- Store Header -->
-    <div class="center">
-        <div class="store-name">RHEYMA HARDWARE</div>
-        <div class="store-info">Tagum City</div>
-        <div class="store-info">ORDER SLIP</div>
-        <div class="store-info">#09123456789</div>
+
+    <div>
+        <div class="store-name text-lg heavy">RHEYMA HARDWARE</div>
+        <div class="text-sm">Anibongan, Maco</div>
+        <div class="text-sm">0912-345-6789</div>
+        <div class="slip-type">ORDER SLIP</div>
     </div>
 
-    <div class="divider"></div>
-
-    <!-- Receipt Info -->
-    <div class="section">
-        <div class="row1">
-            <span>Invoice #:</span>
-            <span class="">{{ $sale->invoice_number }}</span>
-        </div>
-        <div class="row">
-            <span>Date:</span>
-            <span>{{ $sale->sold_at->format('m/d/y h:i A') }}</span>
-        </div>
-        @if($sale->customer)
-            <div class="row">
-                <span>Customer:</span>
-                <span>{{ $sale->customer->name }}</span>
-            </div>
-        @endif
-        <div class="row">
-            <span>Cashier:</span>
-            <span>{{ $sale->user->name }}</span>
-        </div>
+    <div class="info-row">
+        Inv: {{ $sale->invoice_number }}
+    </div>
+    <div class="info-row">
+        {{ $sale->sold_at->timezone('Asia/Manila')->format('m/d/y H:i') }}
+    </div>
+    <div class="info-row">
+        Cashier: {{ $sale->user->name }}
     </div>
 
-    <div class="divider"></div>
 
-    <!-- Items -->
-    <div class="section">
+    <table class="items">
         @foreach($sale->saleItems as $item)
-            <div class="item-row">
-                <div class="item-name">{{ $item->product->name }}</div>
-                <div class="item-details">
-                    <span>{{ number_format($item->quantity, 2) }} {{ $item->unit->abbreviation ?? '' }} x ₱{{ number_format($item->unit_price, 2) }}</span>
-                    <span>Subtotal: ₱{{ number_format($item->subtotal, 2) }}</span>
-                </div>
-            </div>
+            <tr>
+                <td>
+                    <span class="item-name">{{ $item->product->name }}</span>
+                    <div class="font-mono item-math">
+                        {{ $item->quantity + 0 }}{{ $item->unit->abbreviation ?? '' }} x {{ number_format($item->unit_price, 2) }} = <span class="bold">{{ number_format($item->subtotal, 2) }}</span>
+                    </div>
+                </td>
+            </tr>
         @endforeach
-    </div>
+    </table>
 
-    <div class="divider"></div>
+    <div class="divider-solid"></div>
 
-    <!-- Totals -->
-    <div class="total-section">
-        <div class="total-row grand-total">
-            <span>TOTAL:</span>
-            <span>₱{{ number_format($sale->total, 2) }}</span>
+    <div class="totals">
+        <div class="total-row">
+            <span>Subtotal:</span> <span class="font-mono">{{ number_format($sale->total, 2) }}</span>
+        </div>
+
+        <div class="total-row grand-total bold">
+            <span>TOTAL:</span> <span class="font-mono">Php{{ number_format($sale->total, 2) }}</span>
         </div>
         <div class="total-row">
-            <span>Payment ({{ $sale->payment_method }}):</span>
-            <span>₱{{ number_format($sale->amount_paid, 2) }}</span>
+            <span>Cash:</span> <span class="font-mono">{{ number_format($sale->amount_paid, 2) }}</span>
         </div>
         <div class="total-row bold">
-            <span>CHANGE:</span>
-            <span>₱{{ number_format($sale->change, 2) }}</span>
+            <span>Change:</span> <span class="font-mono">Php{{ number_format($sale->change, 2) }}</span>
         </div>
     </div>
 
     <div class="divider"></div>
 
-    <!-- Footer -->
-    <div class="center footer">
-        <div>Thank you for your purchase!</div>
-        <div style="margin-top: 3px;">Please come again</div>
+    <div class="footer">
         @if($sale->notes)
-            <div style="margin-top: 5px; font-size: 9pt;">
-                Note: {{ $sale->notes }}
+            <div style="margin: 8px auto; border: 1px solid #000; padding: 4px; display: inline-block;" class="text-xs">
+                <strong>Note:</strong> {{ $sale->notes }}
             </div>
         @endif
+
+        <div style="margin-top: 10px;" class="font-mono text-xs">
+            *** GOD BLESS YOU ***
+        </div>
     </div>
 
-    <div class="center" style="margin-top: 10px; font-size: 10pt;">
-        <div class="bold">God Bless You!</div>
-    </div>
 </div>
 
 <script>
-    // Auto-print when page loads
     window.onload = function() {
         setTimeout(function() {
             window.print();
         }, 500);
     };
 
-    // Close window after printing
     window.onafterprint = function() {
         window.close();
     };
 </script>
+
 </body>
 </html>

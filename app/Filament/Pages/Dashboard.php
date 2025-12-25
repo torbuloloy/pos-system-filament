@@ -64,7 +64,7 @@ class Dashboard extends BaseDashboard
             \App\Filament\Widgets\SalesChartWidget::class,
             \App\Filament\Widgets\QuickStatsWidget::class,
             \App\Filament\Widgets\LowStockProductsWidget::class,
-            \App\Filament\Widgets\TopSellingProductsWidget::class,
+         //   \App\Filament\Widgets\TopSellingProductsWidget::class,
             \App\Filament\Widgets\RecentSalesWidget::class,
         ];
     }
