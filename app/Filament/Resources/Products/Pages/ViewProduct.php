@@ -225,12 +225,51 @@ class ViewProduct extends ViewRecord
                             ->icon('heroicon-m-currency-dollar')
                             ->schema([
                                 Grid::make(2)->schema([
-                                    TextEntry::make('cost_price')->money('PHP'),
-                                    TextEntry::make('selling_price')->money('PHP')->weight('bold'),
-                                ]),
-                            ])->collapsed(),
+                                    TextEntry::make('cost_price')
+                                        ->label('Cost Price')
+                                        ->money('PHP'),
 
-                        Section::make('Metadata')
+                                    TextEntry::make('selling_price')
+                                        ->label('Selling Price')
+                                        ->money('PHP')
+                                        ->weight('bold'),
+
+                                    TextEntry::make('profit')
+                                        ->label('Profit')
+                                        ->money('PHP')
+                                        ->state(function ($record) {
+                                            if (! $record?->selling_price || ! $record?->cost_price) {
+                                                return 0;
+                                            }
+
+                                            return max(
+                                                0,
+                                                $record->selling_price - $record->cost_price
+                                            );
+                                        })
+                                        ->color(fn ($state) => $state > 0 ? 'success' : 'danger')
+                                        ->weight('bold'),
+
+                                    TextEntry::make('tithe')
+                                        ->label('Tithe (10%)')
+                                        ->money('PHP')
+                                        ->state(function ($record) {
+                                            if (! $record?->selling_price || ! $record?->cost_price) {
+                                                return 0;
+                                            }
+
+                                            $profit = $record->selling_price - $record->cost_price;
+
+                                            return $profit > 0
+                                                ? round($profit * 0.10, 2)
+                                                : 0;
+                                        })
+                                        ->color('info'),
+                                ]),
+                            ])
+                            ->collapsed(),
+
+        Section::make('Metadata')
                             ->schema([
                                 TextEntry::make('category.name')->label('Category'),
                                 TextEntry::make('brand.name')->label('Brand'),
