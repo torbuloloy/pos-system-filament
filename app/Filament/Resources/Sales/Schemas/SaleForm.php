@@ -450,85 +450,113 @@ class SaleForm
 
     protected static function paymentDetailsSection(): Component
     {
-        return Grid::make(4)
-            ->schema([
-                TextInput::make('subtotal')
-                    ->numeric()
-                    ->prefix('₱')
-                    ->disabled()
-                    ->dehydrated()
-                    ->default(0)
-                    ->label('Subtotal'),
+        return Grid::make(4)->schema([
 
-                TextInput::make('discount')
-                    ->numeric()
-                    ->prefix('₱')
-                    ->default(0)
-                    ->label('Discount')
-                    ->live(debounce: 500)
-                    ->dehydrated()
-                    ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
+            TextInput::make('subtotal')
+                ->numeric()
+                ->prefix('₱')
+                ->disabled()
+                ->dehydrated()
+                ->default(0)
+                ->label('Subtotal'),
 
-                        $subtotal   = $get('subtotal') ?? 0;
-                        $amountPaid = $get('amount_paid') ?? 0;
+            TextInput::make('discount')
+                ->numeric()
+                ->prefix('₱')
+                ->default(0)
+                ->label('Discount (optional)')
+                ->live(debounce: 500)
+                ->dehydrated()
+                ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
 
-                        // Clamp discount
-                        $discount = max(0, min($state, $subtotal));
+                    $subtotal   = $get('subtotal') ?? 0;
+                    $charge     = $get('charge') ?? 0;
+                    $amountPaid = $get('amount_paid') ?? 0;
 
-                        $total = max(0, $subtotal - $discount);
+                    $discount = max(0, min($state, $subtotal));
 
-                        $set('discount', $discount);
-                        $set('total', $total);
+                    $total = ($subtotal - $discount) + $charge;
 
-                        // ✅ Recalculate change
-                        $set('change', max(0, $amountPaid - $total));
+                    $set('discount', $discount);
+                    $set('total', $total);
+                    $set('change', $amountPaid - $total);
 
-                        // ✅ Revalidate payment
-                        if ($amountPaid < $total) {
-                            $livewire->addError(
-                                'data.amount_paid',
-                                'Insufficient payment! You need ₱' . number_format($total - $amountPaid, 2)
-                            );
-                        } else {
-                            $livewire->resetErrorBag('data.amount_paid');
-                        }
-                    }),
+                    if ($amountPaid < $total) {
+                        $livewire->addError(
+                            'data.amount_paid',
+                            'Insufficient payment! You need ₱' . number_format($total - $amountPaid, 2)
+                        );
+                    } else {
+                        $livewire->resetErrorBag('data.amount_paid');
+                    }
+                }),
 
-                TextInput::make('total')
-                    ->numeric()
-                    ->prefix('₱')
-                    ->disabled()
-                    ->dehydrated()
-                    ->required(),
+            TextInput::make('charge')
+                ->label('Charge / Delivery / Service (optional)')
+                ->numeric()
+                ->prefix('₱')
+                ->default(0)
+                ->dehydrated()
+                ->live(debounce: 500)
+                ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
 
-                TextInput::make('amount_paid')
-                    ->label('Amount Paid')
-                    ->numeric()
-                    ->prefix('₱')
-                    ->required()
-                    ->live(debounce: 500)
-                    ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
-                        $total = $get('total') ?? 0;
-                        $change = $state - $total;
+                    $subtotal   = $get('subtotal') ?? 0;
+                    $discount   = $get('discount') ?? 0;
+                    $amountPaid = $get('amount_paid') ?? 0;
 
-                        $set('change', max(0, $change));
+                    $charge = max(0, $state);
 
-                        if ($state < $total) {
-                            $livewire->addError(
-                                'data.amount_paid',
-                                'Insufficient payment! You need ₱' . number_format($total - $state, 2)
-                            );
-                        } else {
-                            $livewire->resetErrorBag('data.amount_paid');
-                        }
-                    }),
+                    $total = ($subtotal - $discount) + $charge;
 
-                Placeholder::make('change_display')
-                    ->label('Change')
-                    ->content(fn (Get $get) => '₱' . number_format($get('change') ?? 0, 2))
-                    ->extraAttributes(['class' => 'text-2xl font-bold text-success-600']),
+                    $set('charge', $charge);
+                    $set('total', $total);
+                    $set('change', $amountPaid - $total);
 
-                Hidden::make('change')->default(0),
-            ]);
+                    if ($amountPaid < $total) {
+                        $livewire->addError(
+                            'data.amount_paid',
+                            'Insufficient payment! You need ₱' . number_format($total - $amountPaid, 2)
+                        );
+                    } else {
+                        $livewire->resetErrorBag('data.amount_paid');
+                    }
+                }),
+
+            TextInput::make('total')
+                ->numeric()
+                ->prefix('₱')
+                ->disabled()
+                ->dehydrated()
+                ->required(),
+
+            TextInput::make('amount_paid')
+                ->label('Amount Paid')
+                ->numeric()
+                ->prefix('₱')
+                ->required()
+                ->live(debounce: 500)
+                ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
+
+                    $total = $get('total') ?? 0;
+
+                    $set('change', $state - $total);
+
+                    if ($state < $total) {
+                        $livewire->addError(
+                            'data.amount_paid',
+                            'Insufficient payment! You need ₱' . number_format($total - $state, 2)
+                        );
+                    } else {
+                        $livewire->resetErrorBag('data.amount_paid');
+                    }
+                }),
+
+            Placeholder::make('change_display')
+                ->label('Change')
+                ->content(fn (Get $get) => '₱' . number_format($get('change') ?? 0, 2))
+                ->extraAttributes(['class' => 'text-2xl font-bold text-success-600']),
+
+            Hidden::make('change')->default(0),
+        ]);
     }
 }

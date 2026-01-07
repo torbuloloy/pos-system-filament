@@ -29,13 +29,18 @@ class CreateSale extends CreateRecord
             $this->halt();
         }
 
+        // 1️⃣ Subtotal from items
         $itemsSubtotal = collect($data['saleItems'])
             ->sum(fn ($item) => (float) ($item['subtotal'] ?? 0));
 
+        // 2️⃣ Clamp discount & charge
         $discount = min((float) ($data['discount'] ?? 0), $itemsSubtotal);
+        $charge   = max(0, (float) ($data['charge'] ?? 0));
 
-        $total = $itemsSubtotal - $discount;
+        // 3️⃣ FINAL TOTAL (THIS WAS MISSING)
+        $total = ($itemsSubtotal - $discount) + $charge;
 
+        // 4️⃣ Payment
         $amountPaid = (float) ($data['amount_paid'] ?? 0);
 
         if ($amountPaid < $total) {
@@ -49,15 +54,18 @@ class CreateSale extends CreateRecord
             $this->halt();
         }
 
-        // ✅ DO NOT CLAMP CHANGE
+        // 5️⃣ Change (do NOT clamp)
         $change = $amountPaid - $total;
 
+        // 6️⃣ Persist final truth
         $data['discount'] = $discount;
-        $data['total'] = $total;
-        $data['change'] = $change;
+        $data['charge']   = $charge;
+        $data['total']    = $total;
+        $data['change']   = $change;
 
         return $data;
     }
+
 
     protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model
     {
@@ -68,6 +76,7 @@ class CreateSale extends CreateRecord
             'user_id' => $data['user_id'],
             'sold_at' => $data['sold_at'],
             'discount' => $data['discount'] ?? 0,
+            'charge' => $data['charge'] ?? 0,
             'total' => $data['total'],
             'amount_paid' => $data['amount_paid'],
             'change' => $data['change'],

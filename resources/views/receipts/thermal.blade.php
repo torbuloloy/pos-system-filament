@@ -190,8 +190,8 @@
     @php
         $subtotal = $sale->saleItems->sum('subtotal');
         $discount = $sale->discount ?? 0;
+        $charge   = $sale->charge ?? 0;
     @endphp
-
     <div class="totals">
 
         <div class="total-row">
@@ -206,22 +206,18 @@
             </div>
         @endif
 
+        @if($charge > 0)
+            <div class="total-row">
+                <span>Charge:</span>
+                <span class="font-mono">+{{ number_format($charge, 2) }}</span>
+            </div>
+        @endif
         <div class="total-row grand-total bold">
             <span>TOTAL:</span>
             <span class="font-mono">
-            Php{{ number_format($subtotal - $discount, 2) }}
+            Php{{ number_format(($subtotal - $discount) + $charge, 2) }}
         </span>
         </div>
-
-{{--        --}}{{-- Optional: show original total if discounted --}}
-{{--        @if($discount > 0)--}}
-{{--            <div class="total-row text-xs" style="opacity: 0.75;">--}}
-{{--                <span>Orig:</span>--}}
-{{--                <span class="font-mono">--}}
-{{--                Php{{ number_format($subtotal, 2) }}--}}
-{{--            </span>--}}
-{{--            </div>--}}
-{{--        @endif--}}
 
         <div class="total-row">
             <span>Cash:</span>
@@ -234,7 +230,6 @@
         </div>
 
     </div>
-
 
     <div class="footer">
         @if($sale->notes)
