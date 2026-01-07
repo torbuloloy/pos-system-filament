@@ -166,8 +166,12 @@ class SaleForm
                         $set('saleItems', $cartItems);
 
                         // Calculate total
-                        $total = collect($cartItems)->sum('subtotal');
-                        $set('total', $total);
+                        $subtotal = collect($cartItems)->sum('subtotal');
+                        $discount = $get('discount') ?? 0;
+
+                        $set('subtotal', $subtotal);
+                        $set('total', max(0, $subtotal - $discount));
+
 
                         // Reset search
                         $set('product_search', null);
@@ -181,7 +185,7 @@ class SaleForm
 
     protected static function cartSection(): Component
     {
-        return Section::make('Shopping Cartsssssssssssss')
+        return Section::make('Shopping Carts')
             ->schema([
                     Repeater::make('saleItems')
                         //->relationship('saleItems')
@@ -264,8 +268,13 @@ class SaleForm
 
                                 // Update parent total
                                 $parent = $get('../../saleItems') ?? [];
-                                $total = collect($parent)->sum('subtotal');
-                                $set('../../total', $total);
+
+                                $subtotal = collect($parent)->sum('subtotal');
+                                $discount = $get('../../discount') ?? 0;
+
+                                $set('../../subtotal', $subtotal);
+                                $set('../../total', max(0, $subtotal - $discount));
+
                             })
                             ->helperText(function (Get $get) {
                                 $productId = $get('product_id');
@@ -299,8 +308,13 @@ class SaleForm
 
                                 // Update total
                                 $parent = $get('../../saleItems') ?? [];
-                                $total = collect($parent)->sum('subtotal');
-                                $set('../../total', $total);
+
+                                $subtotal = collect($parent)->sum('subtotal');
+                                $discount = $get('../../discount') ?? 0;
+
+                                $set('../../subtotal', $subtotal);
+                                $set('../../total', max(0, $subtotal - $discount));
+
                             })
                             ->rules([
                                 fn (Get $get): Closure => function (string $attribute, $value, Closure $fail) use ($get) {
@@ -372,8 +386,13 @@ class SaleForm
             ->after(function (Get $get, Set $set) {
                 // Recalculate total after deletion
                 $items = $get('saleItems') ?? [];
-                $total = collect($items)->sum('subtotal');
-                $set('total', $total);
+
+                $subtotal = collect($items)->sum('subtotal');
+                $discount = $get('discount') ?? 0;
+
+                $set('subtotal', $subtotal);
+                $set('total', max(0, $subtotal - $discount));
+
             })
     )
         ->addable(false)
@@ -381,11 +400,29 @@ class SaleForm
         ->columnSpanFull()
         ->hidden(fn(Get $get) => empty($get('saleItems')))
         ->live()
-        ->afterStateUpdated(function ($state, Set $set) {
-            // Recalculate total whenever cart changes
-            $total = collect($state)->sum('subtotal');
-            $set('total', $total);
-        }),
+                        ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
+                            $subtotal = $get('subtotal') ?? 0;
+                            $discount = max(0, min($state, $subtotal));
+
+                            $total = max(0, $subtotal - $discount);
+                            $amountPaid = $get('amount_paid') ?? 0;
+
+                            $set('discount', $discount);
+                            $set('total', $total);
+
+                            // ✅ FORCE change recalculation
+                            $set('change', max(0, $amountPaid - $total));
+
+                            // ✅ Force validation refresh
+                            if ($amountPaid < $total) {
+                                $livewire->addError(
+                                    'data.amount_paid',
+                                    'Insufficient payment! You need ₱' . number_format($total - $amountPaid, 2)
+                                );
+                            } else {
+                                $livewire->resetErrorBag('data.amount_paid');
+                            }
+                        }),
 
                 Placeholder::make('empty_cart')
                     ->content('🛒 Your cart is empty. Search and select products above to add them.')
@@ -415,10 +452,51 @@ class SaleForm
     {
         return Grid::make(4)
             ->schema([
-                TextInput::make('total')
+                TextInput::make('subtotal')
+                    ->numeric()
+                    ->prefix('₱')
+                    ->disabled()
+                    ->dehydrated()
+                    ->default(0)
+                    ->label('Subtotal'),
+
+                TextInput::make('discount')
                     ->numeric()
                     ->prefix('₱')
                     ->default(0)
+                    ->label('Discount')
+                    ->live(debounce: 500)
+                    ->dehydrated()
+                    ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
+
+                        $subtotal   = $get('subtotal') ?? 0;
+                        $amountPaid = $get('amount_paid') ?? 0;
+
+                        // Clamp discount
+                        $discount = max(0, min($state, $subtotal));
+
+                        $total = max(0, $subtotal - $discount);
+
+                        $set('discount', $discount);
+                        $set('total', $total);
+
+                        // ✅ Recalculate change
+                        $set('change', max(0, $amountPaid - $total));
+
+                        // ✅ Revalidate payment
+                        if ($amountPaid < $total) {
+                            $livewire->addError(
+                                'data.amount_paid',
+                                'Insufficient payment! You need ₱' . number_format($total - $amountPaid, 2)
+                            );
+                        } else {
+                            $livewire->resetErrorBag('data.amount_paid');
+                        }
+                    }),
+
+                TextInput::make('total')
+                    ->numeric()
+                    ->prefix('₱')
                     ->disabled()
                     ->dehydrated()
                     ->required(),
@@ -432,54 +510,25 @@ class SaleForm
                     ->afterStateUpdated(function ($state, Get $get, Set $set, $livewire) {
                         $total = $get('total') ?? 0;
                         $change = $state - $total;
+
                         $set('change', max(0, $change));
 
-                        // Add validation error if insufficient
-                        if ($state && $state < $total) {
-                            $shortfall = $total - $state;
-                            $livewire->addError('data.amount_paid', 'Insufficient payment! You need ₱' . number_format($shortfall, 2) . ' more.');
+                        if ($state < $total) {
+                            $livewire->addError(
+                                'data.amount_paid',
+                                'Insufficient payment! You need ₱' . number_format($total - $state, 2)
+                            );
                         } else {
-                            // Clear error if payment is sufficient
                             $livewire->resetErrorBag('data.amount_paid');
                         }
-                    })
-                    ->rule('numeric')
-                    ->rule('required')
-                    ->rule(function (Get $get) {
-                        return function (string $attribute, $value, Closure $fail) use ($get) {
-                            $total = $get('total') ?? 0;
-                            if ($value < $total) {
-                                $shortfall = $total - $value;
-                                $fail('Insufficient payment! You need ₱' . number_format($shortfall, 2) . ' more.');
-                            }
-                        };
-                    })
-                    ->extraInputAttributes(['class' => 'text-lg'])
-                    ->suffixActions([
-                        Action::make('exactAmount')
-                            ->label('Exact')
-                            ->icon('heroicon-o-calculator')
-                            ->action(function (Set $set, Get $get, $livewire) {
-                                $total = $get('total') ?? 0;
-                                $set('amount_paid', $total);
-                                $set('change', 0);
-                                // Clear error when exact amount is clicked
-                                $livewire->resetErrorBag('data.amount_paid');
-                            }),
-                    ]),
+                    }),
 
                 Placeholder::make('change_display')
                     ->label('Change')
-                    ->content(fn(Get $get) => '₱' . number_format($get('change') ?? 0, 2))
+                    ->content(fn (Get $get) => '₱' . number_format($get('change') ?? 0, 2))
                     ->extraAttributes(['class' => 'text-2xl font-bold text-success-600']),
 
-                TextInput::make('change')
-                    ->numeric()
-                    ->prefix('₱')
-                    ->disabled()
-                    ->dehydrated()
-                    ->default(0)
-                    ->hidden(),
+                Hidden::make('change')->default(0),
             ]);
     }
 }

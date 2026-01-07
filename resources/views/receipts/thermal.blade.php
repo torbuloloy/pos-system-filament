@@ -160,7 +160,6 @@
     <div>
         <div class="store-name text-lg heavy">RHEYMA HARDWARE</div>
         <div class="text-sm">Anibongan, Maco</div>
-        <div class="text-sm">0912-345-6789</div>
         <div class="slip-type">ORDER SLIP</div>
     </div>
 
@@ -188,25 +187,54 @@
         @endforeach
     </table>
 
-    <div class="divider-solid"></div>
+    @php
+        $subtotal = $sale->saleItems->sum('subtotal');
+        $discount = $sale->discount ?? 0;
+    @endphp
 
     <div class="totals">
+
         <div class="total-row">
-            <span>Subtotal:</span> <span class="font-mono">{{ number_format($sale->total, 2) }}</span>
+            <span>Subtotal:</span>
+            <span class="font-mono">{{ number_format($subtotal, 2) }}</span>
         </div>
+
+        @if($discount > 0)
+            <div class="total-row">
+                <span>Discount:</span>
+                <span class="font-mono">-{{ number_format($discount, 2) }}</span>
+            </div>
+        @endif
 
         <div class="total-row grand-total bold">
-            <span>TOTAL:</span> <span class="font-mono">Php{{ number_format($sale->total, 2) }}</span>
+            <span>TOTAL:</span>
+            <span class="font-mono">
+            Php{{ number_format($subtotal - $discount, 2) }}
+        </span>
         </div>
+
+{{--        --}}{{-- Optional: show original total if discounted --}}
+{{--        @if($discount > 0)--}}
+{{--            <div class="total-row text-xs" style="opacity: 0.75;">--}}
+{{--                <span>Orig:</span>--}}
+{{--                <span class="font-mono">--}}
+{{--                Php{{ number_format($subtotal, 2) }}--}}
+{{--            </span>--}}
+{{--            </div>--}}
+{{--        @endif--}}
+
         <div class="total-row">
-            <span>Cash:</span> <span class="font-mono">{{ number_format($sale->amount_paid, 2) }}</span>
+            <span>Cash:</span>
+            <span class="font-mono">{{ number_format($sale->amount_paid, 2) }}</span>
         </div>
+
         <div class="total-row bold">
-            <span>Change:</span> <span class="font-mono">Php{{ number_format($sale->change, 2) }}</span>
+            <span>Change:</span>
+            <span class="font-mono">Php{{ number_format($sale->change, 2) }}</span>
         </div>
+
     </div>
 
-    <div class="divider"></div>
 
     <div class="footer">
         @if($sale->notes)
@@ -216,7 +244,7 @@
         @endif
 
         <div style="margin-top: 10px;" class="font-mono text-xs">
-            *** GOD BLESS YOU ***
+             GOD BLESS YOU
         </div>
     </div>
 

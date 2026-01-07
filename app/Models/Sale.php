@@ -18,6 +18,7 @@ class Sale extends Model
         'invoice_number',
         'user_id',
         'customer_id',
+        'discount',
         'total',
         'amount_paid',
         'change',
@@ -27,6 +28,7 @@ class Sale extends Model
     ];
 
     protected $casts = [
+        'discount' => 'decimal:2',
         'total' => 'decimal:2',
         'amount_paid' => 'decimal:2',
         'change' => 'decimal:2',

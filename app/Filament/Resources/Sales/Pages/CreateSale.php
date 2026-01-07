@@ -18,27 +18,43 @@ class CreateSale extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        if (empty($data['saleItems']) || count($data['saleItems']) === 0) {
+        if (empty($data['saleItems'])) {
             \Filament\Notifications\Notification::make()
                 ->danger()
                 ->title('Cart is Empty')
-                ->body('Please add at least one product to the cart before creating a sale.')
+                ->body('Please add at least one product.')
                 ->persistent()
                 ->send();
 
             $this->halt();
         }
 
-        // Calculate total from sale items
-        $total = 0;
-        if (isset($data['saleItems']) && is_array($data['saleItems'])) {
-            foreach ($data['saleItems'] as $item) {
-                $total += $item['subtotal'] ?? 0;
-            }
+        $itemsSubtotal = collect($data['saleItems'])
+            ->sum(fn ($item) => (float) ($item['subtotal'] ?? 0));
+
+        $discount = min((float) ($data['discount'] ?? 0), $itemsSubtotal);
+
+        $total = $itemsSubtotal - $discount;
+
+        $amountPaid = (float) ($data['amount_paid'] ?? 0);
+
+        if ($amountPaid < $total) {
+            \Filament\Notifications\Notification::make()
+                ->danger()
+                ->title('Insufficient Payment')
+                ->body('Cash is less than total.')
+                ->persistent()
+                ->send();
+
+            $this->halt();
         }
 
+        // ✅ DO NOT CLAMP CHANGE
+        $change = $amountPaid - $total;
+
+        $data['discount'] = $discount;
         $data['total'] = $total;
-        $data['change'] = ($data['amount_paid'] ?? 0) - $total;
+        $data['change'] = $change;
 
         return $data;
     }
@@ -51,6 +67,7 @@ class CreateSale extends CreateRecord
             'payment_method' => $data['payment_method'],
             'user_id' => $data['user_id'],
             'sold_at' => $data['sold_at'],
+            'discount' => $data['discount'] ?? 0,
             'total' => $data['total'],
             'amount_paid' => $data['amount_paid'],
             'change' => $data['change'],
