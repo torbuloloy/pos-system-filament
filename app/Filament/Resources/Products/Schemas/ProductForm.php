@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Models\Unit;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -65,12 +66,35 @@ class ProductForm
                                     ->helperText(function (Get $get) {
                                         $cost = $get('cost_price');
                                         $selling = $get('selling_price');
+
                                         if ($cost && $selling && $selling > $cost) {
                                             $markup = (($selling - $cost) / $cost) * 100;
-                                            return "Markup: " . number_format($markup, 2) . "%";
+                                            return 'Markup: ' . number_format($markup, 2) . '%';
                                         }
+
                                         return null;
                                     }),
+
+                                Placeholder::make('profit_info')
+                                    ->label('Profit & Tithe')
+                                    ->content(function (Get $get) {
+                                        $cost = (float) $get('cost_price');
+                                        $selling = (float) $get('selling_price');
+
+                                        if ($cost <= 0 || $selling <= 0 || $selling <= $cost) {
+                                            return '—';
+                                        }
+
+                                        $profit = $selling - $cost;
+                                        $tithe = $profit * 0.10;
+
+                                        return sprintf(
+                                            "Profit: ₱%s | Tithe (10%%): ₱%s",
+                                            number_format($profit, 2),
+                                            number_format($tithe, 2)
+                                        );
+                                    })
+                                    ->columnSpanFull(),
                             ]),
 
                         Section::make('Unit Configuration')
