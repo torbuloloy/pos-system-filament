@@ -181,7 +181,7 @@ class SaleForm
 
     protected static function cartSection(): Component
     {
-        return Section::make('Shopping Cart')
+        return Section::make('Shopping Cartsssssssssssss')
             ->schema([
                     Repeater::make('saleItems')
                         //->relationship('saleItems')
